@@ -31,3 +31,17 @@ Verilen üç nokta (örn: omuz-dirsek-bilek) arasındaki açıyı `math.atan2` f
 Matematik motorunun canlı sisteme bağlandığı kısımdır.
 Spagetti kodu engellemek amacıyla hesaplanacak eklemler bir listeye (`hesaplanacak_acilar`) alınmış ve dinamik bir döngü mimarisi kurulmuştur.
 Hesaplanan açılar, ekranda sabit bir köşe yerine doğrudan ilgili uzvun (merkez noktanın) gerçek piksel koordinatlarına dönüştürülerek iskeletin üzerine entegre edilmiştir.
+
+## AŞAMA 3 - Bölgesel Analizörler (`analizciler/`)
+
+Bu aşamanın amacı, Aşama 2'deki Matematik Motoru'ndan gelen ham açı değerlerini iş kurallarıyla (ergonomi literatürüne göre) yorumlamaktır. "Tek Sorumluluk Prensibi" gereği her analizör yalnızca belirli bir vücut bölgesinden sorumludur. Tüm analizörler, `TemelAnalizci` soyut sınıfından miras alarak standart bir veri yapısı (`AnalizSonucu`) döndürür.
+
+Bu mimari sayesinde `main.py` dosyası iş kurallarından tamamen arındırılmış ve yeni kuralların ana kodu bozmadan eklenebilmesi sağlanmıştır.
+
+### Fabrika Modu Analizörleri
+Endüstriyel bant sistemleri ve saha çalışmaları için geliştirilen modüller:
+
+*   **`govde_analizcisi.py`:** İnsan omurgasının dikey eksenden sapmasını (yerçekimi çizgisine göre) ölçerek bel bükülme risklerini hesaplar.
+*   **`omuz_asimetri_analizcisi.py`:** İki omuz arasındaki eğimi sanal bir yatay eksene göre ölçerek, tek taraflı ağır yük taşıma kaynaklı asimetrik duruşları tespit eder.
+*   **`kol_yuku_analizcisi.py`:** Dirsek bükülme açılarını RULA standartlarına göre değerlendirerek uzanma ve yorulma risklerini kontrol eder.
+*   **`tekrarli_hareket_takipcisi.py`:** Anlık durumların ötesine geçerek bir Durum Makinesi mantığıyla çalışır. Sisteme hafıza kazandırır ve belirli bir eşik açısının aşılma durumlarını takip ederek tekrarlı iş (rep) sayısını hesaplar.
