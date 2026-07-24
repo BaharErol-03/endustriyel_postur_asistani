@@ -8,7 +8,26 @@ Bu proje, üretim bandındaki operatörlerin duruş bozukluklarını ve hatalı 
 * Windows üzerindeki derleyici ve versiyon uyumsuzlukları giderilerek (MediaPipe 0.10.5) stabilizesi sağlandı.
 * Kameradan görüntü alma ve MediaPipe Pose modülü ile temel iskelet çizimi (omuz, dirsek, bilek kilit noktaları) test edildi.
 
-## Gün 2 - Aşama1 itibarıyla kameradan alınan görüntü üzerinde iskelet tespiti ve çizimi izole olarak başarıyla test edilmiştir.
+## Gün 2 - Aşama_1 itibarıyla kameradan alınan görüntü üzerinde iskelet tespiti ve çizimi izole olarak başarıyla test edilmiştir.
 **kamera_akisi.py:** Kamera bağlantısını yönetir ve sisteme sürekli görüntü karesi akışı sağlar. Gelecekteki farklı kamera entegrasyonları için altyapı oluşturur.  
 **poz_tahminci.py:** Görüntüyü işleyerek MediaPipe Pose modeli üzerinden iskelet noktalarının koordinatlarını çıkarır.  **nokta_semasi.py:** Karmaşık nokta numaralarını anlamlı isimlere (örn. SOL_OMUZ) dönüştürür ve kamerada net çıkmayan noktaları görünürlük kontrolüyle filtreler.  
 **main.py:** Tüm sistemi sonsuz bir döngüde birleştirir, kameradan gelen görüntüye iskelet çizimini uygular ve ekrana yansıtır.
+
+## Gün 3 - AŞAMA_2 - Matematik Motoru
+
+Aşama 1'den elde edilen ham iskelet koordinatlarını anlamlı vücut açılarına dönüştürüldü. Bu katman tamamen saf matematikten oluşur; içinde kamera, MediaPipe veya herhangi bir iş kuralı barındırmaz. Bu izolasyon, matematik motorunun test edilebilirliğini ve projeden bağımsız olarak yeniden kullanılabilirliğini sağlar.
+
+**1. `vektor_araclari.py` (Geometrik Altyapı)**
+İki nokta arasındaki matematiksel yönü ve uzunluğu hesaplar.
+`numpy` kütüphanesini kullanarak (X, Y) koordinatlarından vektör oluşturmak ve vektör büyüklüğü hesaplar.
+İskelet noktalarını (örneğin omuz ve dirsek) birbirine bağlayan doğruları matematiksel olarak tanımlar.
+
+**2. `aci_hesaplayici.py` (Trigonometrik Çekirdek)**
+Projenin açı hesaplayan merkezidir.
+Verilen üç nokta (örn: omuz-dirsek-bilek) arasındaki açıyı `math.atan2` fonksiyonunu kullanarak derece cinsinden hesaplar.
+İnsan anatomisine uygun hesaplamalar yaparak, matematiksel olarak 180 dereceden büyük çıkabilecek dış açıları otomatik olarak iç açıya (anatomik bükülme açısına) çevirir.
+
+**3. `main.py` (Dinamik Açı Entegrasyonu)**
+Matematik motorunun canlı sisteme bağlandığı kısımdır.
+Spagetti kodu engellemek amacıyla hesaplanacak eklemler bir listeye (`hesaplanacak_acilar`) alınmış ve dinamik bir döngü mimarisi kurulmuştur.
+Hesaplanan açılar, ekranda sabit bir köşe yerine doğrudan ilgili uzvun (merkez noktanın) gerçek piksel koordinatlarına dönüştürülerek iskeletin üzerine entegre edilmiştir.

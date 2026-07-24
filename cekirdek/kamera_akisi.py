@@ -9,6 +9,11 @@ class KameraAkisi:
     def kare_oku(self):
         # Kameradan bir anlık görüntüyü okur
         basarili, kare = self.kamera.read()
+        
+        if basarili:
+            # 1: Yatayda çevirir (Ayna etkisi)
+            kare = cv2.flip(kare, 1)
+            
         return basarili, kare
         
     def serbest_birak(self):
