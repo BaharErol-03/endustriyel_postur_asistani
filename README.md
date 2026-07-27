@@ -45,3 +45,29 @@ Endüstriyel bant sistemleri ve saha çalışmaları için geliştirilen modüll
 *   **`omuz_asimetri_analizcisi.py`:** İki omuz arasındaki eğimi sanal bir yatay eksene göre ölçerek, tek taraflı ağır yük taşıma kaynaklı asimetrik duruşları tespit eder.
 *   **`kol_yuku_analizcisi.py`:** Dirsek bükülme açılarını RULA standartlarına göre değerlendirerek uzanma ve yorulma risklerini kontrol eder.
 *   **`tekrarli_hareket_takipcisi.py`:** Anlık durumların ötesine geçerek bir Durum Makinesi mantığıyla çalışır. Sisteme hafıza kazandırır ve belirli bir eşik açısının aşılma durumlarını takip ederek tekrarlı iş (rep) sayısını hesaplar.
+
+## AŞAMA 4 - Standart Skorlama Katmanı (`analizciler/skorlama/`)
+
+Bu aşamada, önceki aşamalarda bölgesel analizörlerden elde edilen ham açı ve postür verileri, ergonomi literatüründe evrensel olarak kabul görmüş resmi RULA ve REBA standart matrislerine dönüştürülmüştür. 
+
+### Mimari Kararlar ve Tasarım Felsefesi
+* **Tablo Tabanlı Eşleştirme:** Kod içerisinde karmaşık ve okunması zor `if-else` blokları yerine, resmi standart matrisleri Python sözlük yapılarına `tuple` anahtarlarla aktarılmıştır. Bu sayede hesaplamalar O(1 karmaşıklığıyla) anlık olarak yapılmaktadır.
+* **Tek Sorumluluk Prensibi:** RULA ve REBA'nın kendi içindeki "toplama mantığı" (kol skoru + gövde skoru + yük skoru vb.) bölgesel analizörlerden tamamen izole edilmiş, bağımsız sınıflar olarak tasarlanmıştır.
+* **Kullanıcı Dostu İletişim:** Akademik ve kafa karıştırıcı İSG terimleri ("daha fazla araştırılmalı" vb.), son kullanıcıyı doğrudan eyleme geçiren net ve yönlendirici uyarı etiketlerine dönüştürülmüştür.
+
+### Eklenen Modüller ve Görevleri:
+1. **`analizciler/skorlama/rula_skorlayici.py`**
+   * Üst kol, alt kol, bilek ve gövde verilerini RULA'nın resmi A/B tablo mantığına göre birleştirir.
+   * 1 ile 7 arasında değişen nihai risk skoru üretir.
+   * Skor seviyelerine göre "Güvenli", "Düşük Risk", "Orta Risk" ve "Yüksek Risk" etiketlerini döner.
+
+2. **`analizciler/skorlama/reba_skorlayici.py`**
+   * Gövde, boyun, bacak (Tablo A) ve kol, bilek (Tablo B) kombinasyonlarını işler.
+   * Tablo C ve aktivite skorlarıyla birleştirerek tüm vücut için 1 ile 15 arasında değişen REBA risk skorunu hesaplar.
+
+3. **`orkestrasyon/ana.py` (Masa Başı & Geometrik Kalibrasyon Güncellemesi)**
+   * 2D web kameralarının kısıtlı görüş açısı nedeniyle masa başında yaşanan veri kayıplarını önlemek için **burun merkezli omuz üçgeni** ve dikey referans açıları sisteme entegre edilmiştir.
+   * Sağ ve sol tarafların en kötü (en yüksek riskli) skorunu baz alan `max()` mantığı kurulmuştur.
+
+### Bu Aşamanın Çıktısı:
+Kamera akışı sırasında anlık iskelet takibine ve açı ölçümlerine ek olarak; ekranın sol üst köşesinde sistemin anlık olarak hesapladığı **RULA ve REBA risk skorları, risk seviyeleri ve yönlendirici uyarı metinleri** dinamik olarak görüntülenmektedir.
