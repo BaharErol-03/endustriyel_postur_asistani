@@ -1,3 +1,14 @@
+import sys
+from unittest.mock import MagicMock
+
+sys.modules['matplotlib'] = MagicMock()
+sys.modules['matplotlib.pyplot'] = MagicMock()
+sys.modules['matplotlib._path'] = MagicMock()
+
+import cv2
+from cekirdek.kamera_akisi import KameraAkisi
+from cekirdek.poz_tahminci import PozTahminci
+
 import cv2
 from cekirdek.kamera_akisi import KameraAkisi
 from cekirdek.poz_tahminci import PozTahminci
@@ -9,6 +20,7 @@ from analizciler.fabrika.omuz_asimetri_analizcisi import OmuzAsimetriAnalizcisi
 from analizciler.fabrika.tekrarli_hareket_takipcisi import TekrarliHareketTakipcisi
 from analizciler.skorlama.rula_skorlayici import RULASkorlayici
 from analizciler.skorlama.reba_skorlayici import REBASkorlayici
+from analizciler.fabrika.nesne_tasima_takipcisi import NesneTasimaTakipcisi
 
 def ana_akim():
     kamera = KameraAkisi(kaynak=0) 
@@ -18,7 +30,7 @@ def ana_akim():
     govde_analizcisi = GovdeAnalizcisi()
     asimetri_analizcisi = OmuzAsimetriAnalizcisi()
     tekrarli_takipci = TekrarliHareketTakipcisi(esik_acisi=90.0) 
-    
+    tasima_takipcisi = NesneTasimaTakipcisi()
     rula_hesaplayici = RULASkorlayici()
     reba_hesaplayici = REBASkorlayici()
 
@@ -29,9 +41,10 @@ def ana_akim():
         ("Sag Kol", Nokta.SAG_OMUZ, Nokta.SAG_DIRSEK, Nokta.SAG_EL_BILEGI, "KOL"),
         ("Masa Boyun", Nokta.BURUN, Nokta.SOL_OMUZ, Nokta.SAG_OMUZ, "MASA_BOYUN"),
         ("Masa Kambur", Nokta.SOL_OMUZ, Nokta.BURUN, Nokta.SAG_OMUZ, "MASA_KAMBUR"),
-        ("Omuz Asimetrisi", Nokta.SAG_OMUZ, Nokta.SOL_OMUZ, Nokta.SOL_OMUZ, "ASIMETRI")
+        ("Omuz Asimetrisi", Nokta.SAG_OMUZ, Nokta.SOL_OMUZ, Nokta.SOL_OMUZ, "ASIMETRI"),
+        ("Ayakta Bel", Nokta.SOL_OMUZ, Nokta.SOL_KALCA, Nokta.SOL_KALCA, "AYAKTA_BEL")
     ]
-    
+    tasima_takipcisi = NesneTasimaTakipcisi()
     while True:
         basarili, kare = kamera.kare_oku()
         if not basarili: break
@@ -44,16 +57,23 @@ def ana_akim():
             "ust_kol": 1, "alt_kol": 1, "bilek": 1, "bilek_bukulme": 1, 
             "boyun": 1, "govde": 1, "bacak": 1 
         }
+
+        tasima_sonucu = {"tekrar_sayisi": 0, "ortalama_sure": 0.0, "mesaj": ""}
         
         if sonuclar.pose_landmarks:
             landmarks = sonuclar.pose_landmarks.landmark
+
+            burun_noktasi = landmarks[Nokta.BURUN.value]
+            if guvenilir_mi(burun_noktasi):
+                tasima_sonucu = tasima_takipcisi.analiz_et(burun_noktasi.y)
+            
             
             for bolge_adi, nokta1_enum, merkez_enum, nokta3_enum, analizor_turu in hesaplanacak_bolgeler:
                 n1 = landmarks[nokta1_enum.value]
                 merkez = landmarks[merkez_enum.value]
                 n3 = landmarks[nokta3_enum.value]
                 
-                if guvenilir_mi(n1) and guvenilir_mi(merkez) and (guvenilir_mi(n3) or analizor_turu in ["MASA_KAMBUR", "MASA_BOYUN"]):
+                if guvenilir_mi(n1) and guvenilir_mi(merkez) and (guvenilir_mi(n3) or analizor_turu in ["MASA_KAMBUR", "MASA_BOYUN","AYAKTA_BEL"]):
                     p1 = (n1.x, n1.y)
                     p2 = (merkez.x, merkez.y) 
                     p3 = (n3.x, n3.y)
@@ -94,6 +114,22 @@ def ana_akim():
                         class SahteSonuc: risk_seviyesi = risk_durumu; aci_degeri = kafa_acisi
                         analiz_sonucu = SahteSonuc()
 
+                    elif analizor_turu == "GOVDE":
+                        sanal_dikey_nokta = (p2[0], p2[1] - 1.0)
+                        aci = uc_noktadan_aci_hesapla(p1, p2, sanal_dikey_nokta)
+                        analiz_sonucu = govde_analizcisi.analiz_et(bolge_adi, aci)
+
+                    elif analizor_turu == "AYAKTA_BEL":
+                        # Kalçadan aşağıya inen sanal bir dikey çizgi oluşturuyoruz
+                        sanal_dikey_asagi = (p2[0], p2[1] - 1.0) 
+                        bel_acisi = uc_noktadan_aci_hesapla(p1, p2, sanal_dikey_asagi)
+                        
+                        # Bel açısını doğrudan staj sorumlusunun istediği taşıma modülüne gönderiyoruz
+                        tasima_sonucu = tasima_takipcisi.analiz_et(bel_acisi)
+                        
+                        class SahteSonuc: risk_seviyesi = "GUVENLI"; aci_degeri = bel_acisi
+                        analiz_sonucu = SahteSonuc()    
+                    
                     elif analizor_turu == "MASA_KAMBUR":
                         # DÜZELTME: p1 (Sol Omuz), p2 (Burun), p3 (Sağ Omuz)
                         # Merkez nokta burun olduğu için açıyı burundan ölçüyoruz
@@ -112,6 +148,7 @@ def ana_akim():
                             risk_durumu = "YUKSEK_RISK"
                             
                         anlik_skorlar["govde"] = max(anlik_skorlar["govde"], govde_skoru)
+                        tasima_sonucu = tasima_takipcisi.analiz_et(kamburluk_acisi)
                         class SahteSonuc: risk_seviyesi = risk_durumu; aci_degeri = kamburluk_acisi
                         analiz_sonucu = SahteSonuc()
                         
@@ -162,7 +199,13 @@ def ana_akim():
             cv2.rectangle(kare, (10, 10), (700, 90), (0, 0, 0), -1) 
             cv2.putText(kare, f"RULA: {rula_sonuc['nihai_skor']} - {rula_sonuc['risk_etiketi']}", (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
             cv2.putText(kare, f"REBA: {reba_sonuc['nihai_skor']} - {reba_sonuc['risk_etiketi']}", (20, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-
+            cv2.rectangle(kare, (10, 100), (700, 150), (0, 0, 0), -1) 
+            mesaj_metni = tasima_sonucu.get("mesaj", "")
+            istatistik_metni = f"Toplam Is: {tasima_sonucu['tekrar_sayisi']} | Ortalama Sure: {tasima_sonucu['ortalama_sure']:.1f}s"
+            
+            cv2.putText(kare, istatistik_metni, (20, 125), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+            if mesaj_metni:
+                print(f"[BILGI]: {mesaj_metni}")
         cv2.imshow("Ergonomi Asistani - Masa Basi Testi", kare)
         
         if cv2.waitKey(1) & 0xFF == ord('q'):
