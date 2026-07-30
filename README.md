@@ -135,3 +135,34 @@ Zamanlayıcı ve Otomatik Temizlik: Her uyarının ekranda kalma süresi vardır
 Açı değerlerinin her milisaniye değişmesi (örn: 75°, 76°, 77°) sebebiyle sistemin her kareyi yeni bir uyarı sanıp ekranı saniyeler içinde sonsuz bir uyarı döngüsüne sokması problemi çözülmüştür.
 
 Uyarı metinlerindeki değişken açı değerleri statik referans metinleriyle (Örn: "DİKKAT! Boyun 30 Dereceden Fazla Eğik!") değiştirilmiş, böylece sistemin aynı risk durumunu tek bir uyarı kutusunda birleştirerek sadece süresini uzatması sağlanmıştır.
+
+## Aşama 8:
+
+Bu aşamada, projenin tüm bağımsız modülleri (Görüntü İşleme, Matematik Motoru, Analizciler, Servisler ve Görselleştirme) tek bir merkezde toplanarak, SOLID Prensipleri ve modüler yazılım standartları doğrultusunda yeniden organize edilmiştir.
+
+Bilinçli olarak en son adımda gerçekleştirilen bu mimari revizyon ile, sistemin gereksiz işlemci tüketmesi engellenmiş ve sadece ihtiyaç duyulan modüllerin çalıştırıldığı kurumsal bir yapı elde edilmiştir.
+
+1. Komut Satırı Arayüzü Entegrasyonu
+Eski monolitik main.py dosyası tamamen silinerek yerine argparse tabanlı yeni bir giriş noktası yazılmıştır. Kullanıcılar artık projeyi direkt çalıştırmak yerine, amaca yönelik bayraklar kullanarak sistemi başlatmaktadır.
+
+Kullanım: python main.py --mod ofis veya python main.py --mod fabrika
+
+2. Ofis Modu Hattı
+Masa başı çalışanların ergonomik takibi için özel olarak izole edilmiş iş akışıdır.
+
+Yalnızca RULA skorlama sistemini kullanır.
+
+Sadece "Boyun Eğimi" ve "Kambur Postür" analizörlerini çalıştırır.
+
+Ayakta durma, asimetri veya nesne taşıma gibi gereksiz hesaplamaları devre dışı bırakarak FPS optimizasyonu sağlar.
+
+3. Fabrika Modu Hattı
+Sahada, ayakta veya ağır yük altında çalışan personellerin takibi için kurgulanmış iş akışıdır.
+
+Yalnızca REBA skorlama sistemini kullanır.
+
+"Omuz Asimetrisi", "Kol Yükü" ve "Ayakta Bel Bükülmesi" analizörlerini çalıştırır.
+
+Endüstriyel iş sağlığı için kritik olan Nesne Taşıma Takipçisi bu hatta aktiftir.
+
+Proje, MVP aşamasını tamamlamış; farklı sektörler (Ofis vs. Endüstri) için anında ölçeklenebilir, eklenti yazılabilir ve bakımı kolay bilgisayarlı görü uygulamasına dönüşmüştür.
