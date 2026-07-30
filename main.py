@@ -23,9 +23,11 @@ from analizciler.skorlama.reba_skorlayici import REBASkorlayici
 from analizciler.fabrika.nesne_tasima_takipcisi import NesneTasimaTakipcisi
 from servisler.olay_bekleme_yoneticisi import OlayBeklemeYoneticisi
 from servisler.veri_kaydedici import VeriKaydedici
+from gorsellestirme.bindirme_cizici import BindirmeCizici
+from gorsellestirme.uyari_yigini_yoneticisi import UyariYiginiYoneticisi
 
 def ana_akim():
-    kamera = KameraAkisi(kaynak="test_video.mp4") 
+    kamera = KameraAkisi(kaynak="test_video1.mp4") 
     tahminci = PozTahminci() 
     
     kol_analizcisi = KolYukuAnalizcisi()
@@ -51,7 +53,7 @@ def ana_akim():
     ]
     tasima_takipcisi = NesneTasimaTakipcisi()
 
-    gecici_cap = cv2.VideoCapture("test_video.mp4")
+    gecici_cap = cv2.VideoCapture("test_video1.mp4")
     fps = gecici_cap.get(cv2.CAP_PROP_FPS)
     toplam_kare = gecici_cap.get(cv2.CAP_PROP_FRAME_COUNT)
     gecici_cap.release()
@@ -59,7 +61,7 @@ def ana_akim():
     # Son 3 saniyedeki kareleri toplamdan çıkararak yeni bir "Bitiş Çizgisi" belirliyoruz
     hedef_bitis_karesi = toplam_kare - (fps * 3)
     islenen_kare_sayisi = 0
-
+    uyari_yoneticisi = UyariYiginiYoneticisi(gosterim_suresi=3.0)
     while True:
         basarili, kare = kamera.kare_oku()
         islenen_kare_sayisi += 1 # Her okunan karede sayacı 1 artır
@@ -69,13 +71,13 @@ def ana_akim():
         if not basarili or islenen_kare_sayisi >= hedef_bitis_karesi: 
             print("Son 3 saniye kesildi, video temiz sekilde basa sariliyor...")
             kamera.serbest_birak() 
-            kamera = KameraAkisi(kaynak="test_video.mp4") 
+            kamera = KameraAkisi(kaynak="test_video1.mp4") 
             islenen_kare_sayisi = 0 # Yeni tur için sayacı sıfırla!
             continue
         # ---------------------------------------
         
         # Koordinat seçiciden alınan min-max değerlerle dikdörtgen kesim
-        kare = kare[370:1224, 171:611]
+        kare = kare[40:1000, 102:1217]
 
         yukseklik, genislik, _ = kare.shape
         sonuclar = tahminci.poz_bul(kare)
@@ -140,6 +142,7 @@ def ana_akim():
                         if boyun_skoru > 1: # Eğer 1'den büyükse (yani Orta veya Yüksek riskliyse)
                             if bekleme_yoneticisi.yayinlanabilir_mi("boyun_egimi"):
                                 kaydedici.kaydet(mod="MASA_BASI", bolge="Boyun", risk_seviyesi=risk_durumu, aci_degeri=kafa_acisi, skor=boyun_skoru)
+                            uyari_yoneticisi.uyari_ekle("DIKKAT! Riskli Boyun Pozisyonu!", risk_durumu)
 
                     elif analizor_turu == "GOVDE":
                         sanal_dikey_nokta = (p2[0], p2[1] - 1.0)
@@ -188,22 +191,11 @@ def ana_akim():
                             
                         class SahteSonuc: risk_seviyesi = risk_durumu; aci_degeri = aci
                         analiz_sonucu = SahteSonuc()
-                    
-                    if analiz_sonucu.risk_seviyesi == "GUVENLI": renk = (0, 255, 0)
-                    elif analiz_sonucu.risk_seviyesi == "ORTA_RISK": renk = (0, 255, 255)
-                    else: renk = (0, 0, 255)
-                    
+                                        
                     piksel_x = int(merkez.x * genislik)
                     piksel_y = int(merkez.y * yukseklik)
-                    
-                    if analizor_turu == "MASA_KAMBUR":
-                        gosterilecek_metin = f"{int(analiz_sonucu.aci_degeri)} Derece"
-                    else:
-                        gosterilecek_metin = f"{int(analiz_sonucu.aci_degeri)}"
-                        
-                    cv2.putText(kare, gosterilecek_metin, 
-                                (piksel_x + 10, piksel_y - 10), 
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.6, renk, 2)
+
+                    kare = BindirmeCizici.aci_metni_ciz(kare, piksel_x, piksel_y, analiz_sonucu.aci_degeri, analiz_sonucu.risk_seviyesi, analizor_turu)
 
             rula_sonuc = rula_hesaplayici.hesapla(
                 ust_kol=anlik_skorlar["ust_kol"], alt_kol=anlik_skorlar["alt_kol"], 
@@ -229,6 +221,7 @@ def ana_akim():
             cv2.putText(kare, istatistik_metni, (20, 125), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
             if mesaj_metni:
                 print(f"[BILGI]: {mesaj_metni}")
+        kare = uyari_yoneticisi.uyarilari_ciz(kare)
         cv2.imshow("Ergonomi Asistani - Masa Basi Testi", kare)
         
         if cv2.waitKey(30) & 0xFF == ord('q'):

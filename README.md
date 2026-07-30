@@ -106,3 +106,32 @@ Sistemin saniyede 30 kez aynı postür ihlalini veritabanına yazarak sistemi t�
 **Veritabanı Soyutlaması:** Gelecekte MySQL veya PostgreSQL'e geçişi kolaylaştırmak adına veritabanı bağlantı işlemleri izole edilmiş ve prototip testleri için hızlı/lokal SQLite entegrasyonu tamamlanmıştır.
 
 **Temiz Veri Çıktısı (CSV & DB):** Filtreden geçen ergonomik ihlaller; zaman damgası, mod, bölge, risk seviyesi, açı değeri ve RULA/REBA skorları ile birlikte anlık olarak "ergonomi_olaylari.csv" dosyasına ve veritabanına işlenmektedir.
+
+## Aşama 7:
+
+Bu aşamada sistemin görüntü işleme ve matematiksel hesaplama yükü, kullanıcıya gösterilecek olan arayüz mantığından ayrılarak Tek Sorumluluk Prensibi doğrultusunda modüler hale getirilmiştir. main.py içerisindeki karmaşık çizim kodları temizlenmiş ve dinamik bir uyarı sistemi inşa edilmiştir.
+
+1. Bindirme Çizici ile Renk ve Çizim Standardizasyonu
+Ekrana basılan açı değerleri, iskelet bağlantıları ve risk metinleri BindirmeCizici sınıfına devredilmiştir.
+
+Dinamik Renk Kodlaması: RULA/REBA standartlarına göre hesaplanan risk seviyelerine otomatik renk ataması yapılmıştır:
+
+0° - 15° (Güvenli): Yeşil
+
+16° - 30° (Orta Risk): Sarı
+
+30°+ (Yüksek Risk): Kırmızı
+
+Hatalı girinti ve mantık hataları giderilerek, kişinin postürü güvenliyken ekranda gereksiz yere uyarı kutusu çıkması engellenmiştir.
+
+2. Uyarı Yığını Yöneticisi
+Kullanıcı aynı anda birden fazla ergonomik kuralı ihlal ettiğinde (örneğin hem beli bükük hem de boynu eğik olduğunda) ekrandaki metinlerin üst üste binerek okunmaz hale gelmesini çözen bir yığın yöneticisi kodlanmıştır.
+
+Dinamik Y-Ekseni Kaydırma: Aktif uyarılar bir listede tutulur ve ekrana basılırken her yeni uyarı için Y koordinatı belirli bir piksel (30px) aşağı kaydırılır. Böylece uyarılar alt alta, okunabilir bir liste halinde sunulur.
+
+Zamanlayıcı ve Otomatik Temizlik: Her uyarının ekranda kalma süresi vardır. Süresi dolan uyarılar yığından otomatik olarak silinir ve alttaki uyarılar yukarı kayarak ekranın temiz kalmasını sağlar.
+
+3. Spam ve Sonsuz Döngü Kontrolü
+Açı değerlerinin her milisaniye değişmesi (örn: 75°, 76°, 77°) sebebiyle sistemin her kareyi yeni bir uyarı sanıp ekranı saniyeler içinde sonsuz bir uyarı döngüsüne sokması problemi çözülmüştür.
+
+Uyarı metinlerindeki değişken açı değerleri statik referans metinleriyle (Örn: "DİKKAT! Boyun 30 Dereceden Fazla Eğik!") değiştirilmiş, böylece sistemin aynı risk durumunu tek bir uyarı kutusunda birleştirerek sadece süresini uzatması sağlanmıştır.

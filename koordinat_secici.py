@@ -21,7 +21,7 @@ def fare_olayi(event, x, y, flags, param):
             pts_str = ", ".join([f"[{px}, {py}]" for px, py in noktalar])
             print(f"pts1 = np.float32([{pts_str}])\n")
 
-video_yolu = "test_video.mp4"
+video_yolu = "test_video1.mp4"
 cap = cv2.VideoCapture(video_yolu)
 
 # Pencereyi esnek yapıyoruz ki videonun altı da ekrana sığsın
