@@ -21,9 +21,11 @@ from analizciler.fabrika.tekrarli_hareket_takipcisi import TekrarliHareketTakipc
 from analizciler.skorlama.rula_skorlayici import RULASkorlayici
 from analizciler.skorlama.reba_skorlayici import REBASkorlayici
 from analizciler.fabrika.nesne_tasima_takipcisi import NesneTasimaTakipcisi
+from servisler.olay_bekleme_yoneticisi import OlayBeklemeYoneticisi
+from servisler.veri_kaydedici import VeriKaydedici
 
 def ana_akim():
-    kamera = KameraAkisi(kaynak=0) 
+    kamera = KameraAkisi(kaynak="test_video.mp4") 
     tahminci = PozTahminci() 
     
     kol_analizcisi = KolYukuAnalizcisi()
@@ -34,6 +36,9 @@ def ana_akim():
     rula_hesaplayici = RULASkorlayici()
     reba_hesaplayici = REBASkorlayici()
 
+    bekleme_yoneticisi = OlayBeklemeYoneticisi(bekleme_suresi=2.0)
+    kaydedici = VeriKaydedici()
+    
     print("Sistem başlatılıyor... Geometrik Kambur Kalibrasyonu aktif. Çıkmak için 'q' tuşuna basın.")
     
     hesaplanacak_bolgeler = [
@@ -45,10 +50,33 @@ def ana_akim():
         ("Ayakta Bel", Nokta.SOL_OMUZ, Nokta.SOL_KALCA, Nokta.SOL_KALCA, "AYAKTA_BEL")
     ]
     tasima_takipcisi = NesneTasimaTakipcisi()
+
+    gecici_cap = cv2.VideoCapture("test_video.mp4")
+    fps = gecici_cap.get(cv2.CAP_PROP_FPS)
+    toplam_kare = gecici_cap.get(cv2.CAP_PROP_FRAME_COUNT)
+    gecici_cap.release()
+    
+    # Son 3 saniyedeki kareleri toplamdan çıkararak yeni bir "Bitiş Çizgisi" belirliyoruz
+    hedef_bitis_karesi = toplam_kare - (fps * 3)
+    islenen_kare_sayisi = 0
+
     while True:
         basarili, kare = kamera.kare_oku()
-        if not basarili: break
-            
+        islenen_kare_sayisi += 1 # Her okunan karede sayacı 1 artır
+        
+        # --- GÜNCELLENMİŞ BAŞA SARMA MANTIĞI ---
+        # Eğer video bittiyse VEYA bizim belirlediğimiz 3 saniye sınırına çarptıysak başa dön
+        if not basarili or islenen_kare_sayisi >= hedef_bitis_karesi: 
+            print("Son 3 saniye kesildi, video temiz sekilde basa sariliyor...")
+            kamera.serbest_birak() 
+            kamera = KameraAkisi(kaynak="test_video.mp4") 
+            islenen_kare_sayisi = 0 # Yeni tur için sayacı sıfırla!
+            continue
+        # ---------------------------------------
+        
+        # Koordinat seçiciden alınan min-max değerlerle dikdörtgen kesim
+        kare = kare[370:1224, 171:611]
+
         yukseklik, genislik, _ = kare.shape
         sonuclar = tahminci.poz_bul(kare)
         kare = tahminci.cizim_yap(kare)
@@ -62,12 +90,7 @@ def ana_akim():
         
         if sonuclar.pose_landmarks:
             landmarks = sonuclar.pose_landmarks.landmark
-
-            burun_noktasi = landmarks[Nokta.BURUN.value]
-            if guvenilir_mi(burun_noktasi):
-                tasima_sonucu = tasima_takipcisi.analiz_et(burun_noktasi.y)
-            
-            
+                        
             for bolge_adi, nokta1_enum, merkez_enum, nokta3_enum, analizor_turu in hesaplanacak_bolgeler:
                 n1 = landmarks[nokta1_enum.value]
                 merkez = landmarks[merkez_enum.value]
@@ -114,6 +137,10 @@ def ana_akim():
                         class SahteSonuc: risk_seviyesi = risk_durumu; aci_degeri = kafa_acisi
                         analiz_sonucu = SahteSonuc()
 
+                        if boyun_skoru > 1: # Eğer 1'den büyükse (yani Orta veya Yüksek riskliyse)
+                            if bekleme_yoneticisi.yayinlanabilir_mi("boyun_egimi"):
+                                kaydedici.kaydet(mod="MASA_BASI", bolge="Boyun", risk_seviyesi=risk_durumu, aci_degeri=kafa_acisi, skor=boyun_skoru)
+
                     elif analizor_turu == "GOVDE":
                         sanal_dikey_nokta = (p2[0], p2[1] - 1.0)
                         aci = uc_noktadan_aci_hesapla(p1, p2, sanal_dikey_nokta)
@@ -131,12 +158,8 @@ def ana_akim():
                         analiz_sonucu = SahteSonuc()    
                     
                     elif analizor_turu == "MASA_KAMBUR":
-                        # DÜZELTME: p1 (Sol Omuz), p2 (Burun), p3 (Sağ Omuz)
                         # Merkez nokta burun olduğu için açıyı burundan ölçüyoruz
                         kamburluk_acisi = uc_noktadan_aci_hesapla(p1, p2, p3)
-                        
-                        # Dik dururken (Burun yukarda, açı dar) -> Örn: 60-80 derece
-                        # Kambur (Burun omuzlara düşer, üçgen basıklaşır, açı genişler) -> Örn: 100+ derece
                         if kamburluk_acisi <= 85:
                             govde_skoru = 1
                             risk_durumu = "GUVENLI"
@@ -208,7 +231,7 @@ def ana_akim():
                 print(f"[BILGI]: {mesaj_metni}")
         cv2.imshow("Ergonomi Asistani - Masa Basi Testi", kare)
         
-        if cv2.waitKey(1) & 0xFF == ord('q'):
+        if cv2.waitKey(30) & 0xFF == ord('q'):
             break
             
     kamera.serbest_birak()

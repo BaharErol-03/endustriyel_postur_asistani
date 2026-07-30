@@ -35,13 +35,13 @@ class NesneTasimaTakipcisi:
             }
 
         # 1. Aşama: Eğilme barajını 45 yapıyoruz.
-        if self.durum == "BEKLIYOR" and bel_acisi > 45:
+        if self.durum == "BEKLIYOR" and bel_acisi > 70:
             self.durum = "EGILDI"
             self.islem_baslangic_zamani = simdiki_zaman
             mesaj = "Nesne aliniyor..."
 
         # 2. Aşama: Dikleşme barajını 20 yapıyoruz.
-        elif self.durum == "EGILDI" and bel_acisi < 20:
+        elif self.durum == "EGILDI" and bel_acisi < 39:
             if self.islem_baslangic_zamani:
                 gecen_sure = simdiki_zaman - self.islem_baslangic_zamani
                 

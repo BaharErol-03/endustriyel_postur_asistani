@@ -71,3 +71,38 @@ Bu aşamada, önceki aşamalarda bölgesel analizörlerden elde edilen ham açı
 
 ### Bu Aşamanın Çıktısı:
 Kamera akışı sırasında anlık iskelet takibine ve açı ölçümlerine ek olarak; ekranın sol üst köşesinde sistemin anlık olarak hesapladığı **RULA ve REBA risk skorları, risk seviyeleri ve yönlendirici uyarı metinleri** dinamik olarak görüntülenmektedir.
+
+## Aşama 5:
+
+Bu aşamada, kullanıcının ayakta dururken yerden bir nesneyi alıp masaya koyma döngüsünü sayan ve bu işlemlerin ortalama süresini hesaplayan bir performans takip modülü geliştirilmeye başlanmıştır. Geliştirme sürecinde anatomik referans olarak omuz ve kalça arasındaki bel bükülme açısı kullanılmış, dik duruş ve eğilme hareketleri için çeşitli açı barajları ve durum makineleri kodlanmıştır.
+
+Ancak canlı web kamerası ile yapılan testlerde donanımsal ve fiziksel kısıtlamalardan kaynaklanan çeşitli sorunlar yaşanmış, bu durum sistemin stabil çalışmasını engellemiştir. Karşılaşılan en temel problem, 2 boyutlu web kameralarının derinlik algısı olmamasıdır. Kameraya cepheden bakılarak yapılan testlerde sistem bükülmeyi algılayamamış, bu da ancak profil, yani yan açıdan ölçüm yapılma zorunluluğunu ortaya çıkarmıştır.
+
+Bunun yanı sıra, web kamerasındaki anlık titremeler ve vücut referans noktalarının anlık kaybı yüzünden açı değerleri sürekli dalgalanmıştır. Bu dalgalanmalar sistemin hafıza kaybı yaşamasına, sayacın kendi kendine artmasına ve eğilip kalkarken hareketi çift sayması gibi mantıksal hatalara yol açmıştır.
+
+Sistemi bu donanımsal hatalardan korumak için algoritmaya hareketli ortalama filtresi, minimum işlem süresi ve bekleme (cooldown) barajları gibi yazılımsal koruma kalkanları eklenmiştir. Yapılan iyileştirmelere rağmen, canlı web kamerasının açı, ışık ve stabilite yetersizlikleri nedeniyle sistem istenen kusursuzlukta çalışmamıştır.
+
+## Aşama 6:
+Canlı web kamerası testlerinde yaşanan 2B derinlik algısı eksikliği ve donanımsal titremeleri aşmak amacıyla, test süreci sabit profil videoları üzerinden yürütülecek şekilde güncellenmiştir:
+
+**Koordinat Kırpma:** Videodaki analiz kalitesini düşüren logo, yazı ve dikkat dağıtıcı harici unsurlar, tespit edilen [370:1224, 171:611] (Y-X ekseni) sınırlarıyla arka planda dinamik olarak kırpılmış ve sistemin sadece temiz iskelet yapısına odaklanması sağlanmıştır.
+
+**Dinamik Kesim ve Döngü Yönetimi:** Videonun son 3 saniyesinde yaşanan denge kaybı kaynaklı false-positive sayımları engellemek için, OpenCV ile videonun FPS ve toplam kare sayısı hesaplanmış; sistem son 3 saniyeyi analizden çıkararak videoyu döngüye sokacak şekilde yapılandırılmıştır.
+
+2. **Durum Makinesi ve İnsan Anatomisi Kalibrasyonu**
+Kullanıcının yerden yük alıp kalkma işlemini otonom sayan ve süresini ölçen modül, gerçek insan anatomi verilerine göre yeniden kalibre edilmiştir:
+
+**Sinyal Temizliği:** Açı geçmişi dizisine yanlışlıkla dahil olan boyun ve kambur verileri temizlenerek, filtrenin sadece "Bel Bükülme" açısını hatasız işlemesi sağlanmıştır.
+
+**Yüklü Doğrulma Eşik Değerleri:** İnsanın elinde yük varken tamamen dik duramayacağı gerçeği göz önüne alınarak, Durum Makinesi barajları güncellenmiştir. Sistemin tetiklenmesi için eğilme barajı 70 derece, yüklü doğrulma/tamamlama barajı ise 39 derece olarak belirlenmiştir.
+
+**Zaman Kontrolü:** Hatalı çift saymaları önlemek için her işlem arasına minimum 1.0 saniyelik fiziksel gerçekleşme süresi şartı koşulmuştur.
+
+3. **Zamansal Filtreleme ve Kalıcı Veri Kaydı**
+Sistemin saniyede 30 kez aynı postür ihlalini veritabanına yazarak sistemi tıkamasını önlemek için yeni bir servis mimarisi kurulmuştur:
+
+**Olay Bekleme Yöneticisi:** Aynı ihlal türü (örn. riskli boyun eğimi) için 2 saniyelik bir filtreleme mekanizması eklenmiştir. Sistem bu süre zarfında gelen aynı tipteki tekrarlı verileri bastırır.
+
+**Veritabanı Soyutlaması:** Gelecekte MySQL veya PostgreSQL'e geçişi kolaylaştırmak adına veritabanı bağlantı işlemleri izole edilmiş ve prototip testleri için hızlı/lokal SQLite entegrasyonu tamamlanmıştır.
+
+**Temiz Veri Çıktısı (CSV & DB):** Filtreden geçen ergonomik ihlaller; zaman damgası, mod, bölge, risk seviyesi, açı değeri ve RULA/REBA skorları ile birlikte anlık olarak "ergonomi_olaylari.csv" dosyasına ve veritabanına işlenmektedir.
