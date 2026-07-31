@@ -166,3 +166,21 @@ Yalnızca REBA skorlama sistemini kullanır.
 Endüstriyel iş sağlığı için kritik olan Nesne Taşıma Takipçisi bu hatta aktiftir.
 
 Proje, MVP aşamasını tamamlamış; farklı sektörler (Ofis vs. Endüstri) için anında ölçeklenebilir, eklenti yazılabilir ve bakımı kolay bilgisayarlı görü uygulamasına dönüşmüştür.
+
+## Aşama 9:
+
+Mevcut postür analizi altyapımızın üzerine, operatörlerin çalışma sırasındaki risklerini gerçek zamanlı yönetebilmek için aşağıdaki 4 temel modül sisteme entegre edilmiştir:
+
+1. Kolların Panele Aşırı Uzanması Analizi
+Operatörün çalışma panellerine uzanırken kollarını ne kadar gerdiği analiz edilir. MediaPipe üzerinden alınan Omuz, Dirsek ve Bilek koordinatları (x, y) kullanılarak dirsek açısı hesaplanır. Açı 150 derecenin üzerine çıktığında (kol tamamen düzleştiğinde) sistem "Aşırı Uzanma" durumunu tespit eder ve RULA skorunu dinamik olarak artırır.
+
+2. Tehlikeli Gövde Dönüşü Analizi
+Operatörün belinden tehlikeli bir şekilde yan dönüp dönmediği otonom olarak denetlenir. Sağ-sol omuzlar arasındaki piksel genişliği ile omuz-kalça arasındaki gövde yüksekliği birbirine oranlanır. Bu oranın 0.45'in altına düşmesi, kişinin kameraya/çalışma alanına göre yan döndüğünü kanıtlar ve anında yüksek risk uyarısı tetiklenir.
+
+3. Asenkron Gerçek Zamanlı Sesli Uyarı Sistemi
+Teknoloji: Google TTS (gTTS), Pygame, Threading
+Kural ihlali (uzanma veya gövde dönüşü) tespit edildiği an, sistem operatörü pürüzsüz bir Türkçe ile sesli olarak uyarır. Görüntü işleme ardışık düzeninin (pipeline) yavaşlamaması ve kameradaki FPS değerinin düşmemesi için ses motoru, ana programdan tamamen izole bir iş parçacığında (thread) asenkron olarak çalıştırılır.
+
+4. Otomatik Veri Loglama ve CSV Raporlama
+Teknoloji: Python csv ve datetime
+Sistem sadece ekranda uyarı vermekle kalmaz, yakaladığı her tehlikeli anı kalıcı bir log dosyasına (ergonomi_raporu.csv) yazar. Olayın gerçekleştiği tam tarih, saat, ihlal yapılan vücut bölgesi, hesaplanan açı değeri ve anlık RULA skoru satır satır kaydedilerek gün sonunda İSG uzmanlarına temiz bir denetim raporu sunulur. Bekleme yöneticisi sayesinde aynı risk durumu için üst üste gereksiz veri yazılması engellenmiştir.

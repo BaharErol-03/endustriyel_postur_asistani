@@ -1,32 +1,34 @@
 import csv
 import os
 from datetime import datetime
-from servisler.veritabani import Veritabani
 
 class VeriKaydedici:
-    def __init__(self, csv_yolu="ergonomi_olaylari.csv"):
-        self.csv_yolu = csv_yolu
-        self.veritabani = Veritabani()
-        self.csv_basliklari_yaz()
-
-    def csv_basliklari_yaz(self):
-        # Eğer CSV dosyası yoksa ilk satıra başlıkları ekle
-        dosya_var_mi = os.path.exists(self.csv_yolu)
-        with open(self.csv_yolu, mode='a', newline='', encoding='utf-8') as dosya:
-            yazici = csv.writer(dosya)
-            if not dosya_var_mi:
-                yazici.writerow(["zaman_damgasi", "mod", "bolge", "risk_seviyesi", "aci_degeri", "skor"])
+    def __init__(self, dosya_adi="ergonomi_raporu.csv"):
+        self.dosya_adi = dosya_adi
+        
+        # Program ilk çalıştığında klasörde böyle bir dosya var mı diye bakar
+        dosya_yok = not os.path.exists(self.dosya_adi)
+        
+        # Eğer dosya yoksa, önce dosyayı yaratır ve en üste başlıkları yazar (mode='w' -> write)
+        if dosya_yok:
+            with open(self.dosya_adi, mode='w', newline='', encoding='utf-8') as dosya:
+                yazici = csv.writer(dosya)
+                yazici.writerow(["Tarih", "Saat", "Mod", "Vucut_Bolgesi", "Risk_Seviyesi", "Aci_Degeri", "RULA_Skoru"])
 
     def kaydet(self, mod, bolge, risk_seviyesi, aci_degeri, skor):
-        # Yıl-Ay-Gün Saat:Dakika:Saniye formatında zaman damgası üret
-        zaman_damgasi = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        # Olayın yaşandığı anlık zamanı yakala
+        simdi = datetime.now()
+        tarih = simdi.strftime("%Y-%m-%d")
+        saat = simdi.strftime("%H:%M:%S")
         
-        # 1. Adım: Veritabanına (SQLite) Yaz
-        self.veritabani.olay_ekle(zaman_damgasi, mod, bolge, risk_seviyesi, aci_degeri, skor)
-        
-        # 2. Adım: Taşınabilir CSV Dosyasına Yaz
-        with open(self.csv_yolu, mode='a', newline='', encoding='utf-8') as dosya:
+        # Veriyi eski kayıtları silmeden, dosyanın en altına ekle (mode='a' -> append/ekle)
+        with open(self.dosya_adi, mode='a', newline='', encoding='utf-8') as dosya:
             yazici = csv.writer(dosya)
-            yazici.writerow([zaman_damgasi, mod, bolge, risk_seviyesi, aci_degeri, skor])
-        
-        print(f"[KALICI KAYIT] {zaman_damgasi} | {bolge} -> {risk_seviyesi} (Skor: {skor})")
+            
+            # Açı değeri çok uzun küsuratlı olmasın diye virgülden sonra 2 basamak bırakıyoruz
+            aci_yuvarlanmis = round(aci_degeri, 2)
+            
+            # Yeni satırı oluştur ve CSV'ye yaz
+            yazici.writerow([tarih, saat, mod, bolge, risk_seviyesi, aci_yuvarlanmis, skor])
+            
+        print(f" LOG KAYDEDILDI: {saat} | {bolge} | Risk: {risk_seviyesi}")
