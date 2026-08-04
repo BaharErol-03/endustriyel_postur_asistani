@@ -1,26 +1,37 @@
 import argparse
-from orkestrasyon.ofis_modu_hatti import OfisModuHatti
 from orkestrasyon.fabrika_modu_hatti import FabrikaModuHatti
-from orkestrasyon.operator_modu_hatti import OperatorModuHatti
+from orkestrasyon.ofis_modu_hatti import OfisModuHatti
 
 def main():
-    parser = argparse.ArgumentParser(description="Ergonomi Asistanı - Çalışma Modu Seçimi")
+    parser = argparse.ArgumentParser(description="Endüstriyel Postür ve Ergonomi Asistanı")
     
-    # Sadece mod seçimi var, 'operator' eklendi
-    parser.add_argument('--mod', type=str, choices=['ofis', 'fabrika', 'operator'], required=True, 
-                        help="'ofis', 'fabrika' veya 'operator' modundan birini seçin.")
+    # required=True yaptık, default değerini sildik. Artık komut girmek zorunlu!
+    parser.add_argument(
+        "--mod", 
+        type=str, 
+        required=True, 
+        choices=["ofis", "fabrika"], 
+        help="Çalıştırılacak hattı seçin: --mod ofis veya --mod fabrika"
+    )
     
+    parser.add_argument(
+        "--video", 
+        type=str, 
+        default="test_video.mp4",
+        help="İşlenecek video kaynağının yolu (Kamera için 0 yazılabilir)"
+    )
+
     args = parser.parse_args()
 
-    # İlgili hattı argümansız (kendi varsayılan kaynağıyla) başlatma
-    if args.mod == 'ofis':
-        hat = OfisModuHatti()
+    # Terminalden girilen komuta göre ilgili sınıfı tetikle
+    if args.mod == "fabrika":
+        print(">>> Fabrika (Üretim Hattı) Motoru Yükleniyor...")
+        hat = FabrikaModuHatti(video_kaynagi=args.video)
         hat.calistir()
-    elif args.mod == 'fabrika':
-        hat = FabrikaModuHatti()
-        hat.calistir()
-    elif args.mod == 'operator':
-        hat = OperatorModuHatti()
+        
+    elif args.mod == "ofis":
+        print(">>> Ofis Modu Hattı Yükleniyor...")
+        hat = OfisModuHatti(video_kaynagi=args.video)
         hat.calistir()
 
 if __name__ == "__main__":

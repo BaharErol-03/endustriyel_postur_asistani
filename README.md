@@ -184,3 +184,16 @@ Kural ihlali (uzanma veya gövde dönüşü) tespit edildiği an, sistem operat�
 4. Otomatik Veri Loglama ve CSV Raporlama
 Teknoloji: Python csv ve datetime
 Sistem sadece ekranda uyarı vermekle kalmaz, yakaladığı her tehlikeli anı kalıcı bir log dosyasına (ergonomi_raporu.csv) yazar. Olayın gerçekleştiği tam tarih, saat, ihlal yapılan vücut bölgesi, hesaplanan açı değeri ve anlık RULA skoru satır satır kaydedilerek gün sonunda İSG uzmanlarına temiz bir denetim raporu sunulur. Bekleme yöneticisi sayesinde aynı risk durumu için üst üste gereksiz veri yazılması engellenmiştir.
+
+## Aşama 10: Mimari Revizyon ve Kanıt Motoru Entegrasyonu 
+
+Projenin terminal tabanlı prototip aşamasından, gerçek sahada kullanılabilecek ticari bir ürün altyapısına geçişi için kapsamlı bir revizyon yapılmıştır.
+
+Sistemin farklı çalışma ortamlarında çakışma yaratmadan çalışabilmesi için **SOLID** prensiplerine uygun bir yönlendirici mekanizması kuruldu.
+* Proje artık `--mod fabrika` ve `--mod ofis` argümanlarıyla birbirlerinden tamamen izole edilmiş iki ayrı yapay zeka hattı üzerinden çalışmaktadır.
+
+Önceki aşamalarda ayrı ayrı geliştirilen Operatör özellikleri (derin öğrenme, sesli uyarı, uzanma ve dönüş analizleri), doğrudan **`fabrika_modu_hatti.py`** içerisine entegre edildi. Bu sayede üretim bandı için tüm vücut analizini ve uzuv açılarını aynı anda hesaplayan tek bir birleşik motor elde edildi.
+
+İSG uzmanlarına geriye dönük inceleme imkanı sunmak amacıyla loglama mimarisi baştan yazıldı.
+* Sistem bir ihlal (örneğin; 150 derece üzeri kol uzanması) algıladığında, OpenCV üzerinden o anki video karesini (`kare`) alır ve `kanitlar` isimli klasöre kaydeder.
+* Mevcut `ergonomi_raporu.csv` yapısı genişletilerek `Kanit_Gorseli` adında 8. bir sütun eklendi. Çekilen fotoğrafın dosya adı tehlikenin türü ve RULA/REBA skorlarıyla aynı satıra mühürlenerek veri bütünlüğü sağlandı.
