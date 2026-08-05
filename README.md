@@ -197,3 +197,15 @@ Sistemin farklı çalışma ortamlarında çakışma yaratmadan çalışabilmesi
 İSG uzmanlarına geriye dönük inceleme imkanı sunmak amacıyla loglama mimarisi baştan yazıldı.
 * Sistem bir ihlal (örneğin; 150 derece üzeri kol uzanması) algıladığında, OpenCV üzerinden o anki video karesini (`kare`) alır ve `kanitlar` isimli klasöre kaydeder.
 * Mevcut `ergonomi_raporu.csv` yapısı genişletilerek `Kanit_Gorseli` adında 8. bir sütun eklendi. Çekilen fotoğrafın dosya adı tehlikenin türü ve RULA/REBA skorlarıyla aynı satıra mühürlenerek veri bütünlüğü sağlandı.
+
+## Aşama 11:
+Bu aşamada projenin ana motorunu oluşturan arka plan mimarisi tamamlanmış ve modüller arası geçişi sağlayan arayüz iskeleti kurulmuştur.
+
+## 2. Endüstriyel Veri ve Kanıt Yönetimi
+İhlal durumlarında verilerin kaybolmaması ve raporlanabilmesi için veri kayıt mekanizması "Çift Katmanlı" hale getirildi:
+* **Görsel Kanıt Sistemi:** İhlal anlarında 3 saniyelik zamanlayıcı (cooldown) devreye girer ve o anın fotoğrafını zaman damgasıyla birlikte `.jpg` olarak ilgili klasörlere (`ofis_kanitlari/`, `fabrika_kanitlari/`) mühürler.
+* **SQLite Entegrasyonu:** Kayıtlar sadece `.csv` dosyasına değil, aynı anda eşzamanlı olarak Python'un yerel `sqlite3` kütüphanesiyle kurulan `isg_veritabani.db` dosyasına da işlenir. Bu sayede veriler SQL sorgularıyla anlık olarak analiz edilebilir.
+
+## 3. Python Tabanlı Arayüz İskeleti (`arayuz.py`)
+Motorların birbirine bağlanması ve sistemin tek bir merkezden kontrol edilebilmesi için CustomTkinter kullanılarak `.py` uzantılı bir arayüz modülü oluşturuldu:
+* **SPA (Single Page Application) Mimarisi:** `arayuz.py` dosyası, sistemin modüller arası geçişini (Fabrika Modu, Ofis Modu, Ana Menü) arka planda yönetmek için tasarlandı. Butonlara tıklandığında yeni pencereler açmak yerine, ana pencere içindeki çerçeve (frame) bellekten silinip hedeflenen modül aynı ekranda yeniden çizilecek şekilde yapılandırıldı.

@@ -255,10 +255,10 @@ class FabrikaModuHatti:
                                     mod="OPERATOR", bolge="Govde_Donus", risk_seviyesi=risk_durumu,
                                     aci_degeri=donus_orani, skor=4, kare=kare,
                                 )
-                                self.ses_sistemi.uyar("Tehlikeli govde donusu tespit edildi. Lutfen durusunuzu duzeltin.")
+                                self.ses_sistemi.uyar("Tehlikeli gövde dönüşü tespit edildi. Lütfen duruşunuzu düzeltin.")
                                 self.son_kayit_zamani_govde = simdiki_zaman
 
-                            self.uyari_yoneticisi.uyari_ekle("DIKKAT! Tehlikeli Govde Donusu!", risk_durumu)
+                            self.uyari_yoneticisi.uyari_ekle("DIKKAT! Tehlikeli Gövde Dönüşü!", risk_durumu)
 
             reba_sonuc = self.reba_hesaplayici.hesapla(
                 **reba_skorlar, yuk_skoru_a=reba_yuk_skoru_a, yuk_skoru_b=0, etkinlik_skoru=0
