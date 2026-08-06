@@ -1,79 +1,46 @@
-import csv
 import os
 import cv2
-import sqlite3
+import csv
 from datetime import datetime
 
 class VeriKaydedici:
-    def __init__(self, dosya_adi="ergonomi_raporu.csv", kanit_klasoru="kanitlar", db_adi="isg_veritabani.db"):
-        self.dosya_adi = dosya_adi
-        self.kanit_klasoru = kanit_klasoru
-        self.db_adi = db_adi
+    def __init__(self, ana_klasor="kanitlar", csv_dosya="isg_rapor.csv"):
+        self.ana_klasor = ana_klasor
+        self.csv_dosya = csv_dosya
         
-        # 1. Kanıt Klasörünü Oluştur
-        if not os.path.exists(self.kanit_klasoru):
-            os.makedirs(self.kanit_klasoru)
+        # Senin istediğin iç içe klasör hiyerarşisi
+        self.fabrika_klasor = os.path.join(self.ana_klasor, "fabrika")
+        self.ofis_klasor = os.path.join(self.ana_klasor, "ofis")
         
-        # 2. CSV Başlıklarını Kur
-        dosya_yok = not os.path.exists(self.dosya_adi)
-        if dosya_yok:
-            with open(self.dosya_adi, mode='w', newline='', encoding='utf-8') as dosya:
+        # Klasörler yoksa otomatik oluşturur
+        os.makedirs(self.fabrika_klasor, exist_ok=True)
+        os.makedirs(self.ofis_klasor, exist_ok=True)
+        
+        # CSV dosyası yoksa başlıklarla oluşturur
+        if not os.path.exists(self.csv_dosya):
+            with open(self.csv_dosya, mode='w', newline='', encoding='utf-8') as dosya:
                 yazici = csv.writer(dosya)
-                yazici.writerow(["Tarih", "Saat", "Mod", "Vucut_Bolgesi", "Risk_Seviyesi", "Aci_Degeri", "RULA_Skoru", "Kanit_Gorseli"])
+                yazici.writerow(["Tarih_Saat", "Mod", "Tehlike_Turu", "Aci_Degeri", "Risk_Skoru", "Kanit_Dosyasi"])
 
-        # 3. SQLite Veritabanını ve Tabloyu Kur
-        self.db_kurulum()
-
-    def db_kurulum(self):
-        """Veritabanı yoksa oluşturur ve içine isg_kayitlari tablosunu ekler."""
-        baglanti = sqlite3.connect(self.db_adi)
-        imlec = baglanti.cursor()
+    def kaydet(self, mod, bolge, risk_seviyesi, aci_degeri, skor, kare):
+        zaman = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        dosya_zaman = datetime.now().strftime("%Y%m%d_%H%M%S")
         
-        # SQL Tablo Şeması
-        imlec.execute('''
-            CREATE TABLE IF NOT EXISTS isg_kayitlari (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tarih TEXT,
-                saat TEXT,
-                mod TEXT,
-                vucut_bolgesi TEXT,
-                risk_seviyesi TEXT,
-                aci_degeri REAL,
-                rula_skoru INTEGER,
-                kanit_gorseli TEXT
-            )
-        ''')
-        baglanti.commit()
-        baglanti.close()
-
-    def kaydet(self, mod, bolge, risk_seviyesi, aci_degeri, skor, kare=None):
-        simdi = datetime.now()
-        tarih = simdi.strftime("%Y-%m-%d")
-        saat_dosya = simdi.strftime("%H-%M-%S") 
-        saat_csv = simdi.strftime("%H:%M:%S")
-        
-        foto_ismi = "yok"
-        
-        # Fotoğrafı Diske Yaz
-        if kare is not None:
-            foto_ismi = f"ihlal_{tarih}_{saat_dosya}.jpg"
-            foto_yolu = os.path.join(self.kanit_klasoru, foto_ismi)
-            cv2.imwrite(foto_yolu, kare) 
+        # Gelen moda göre doğru alt klasörü seçiyoruz
+        if mod.upper() in ["OPERATOR", "FABRIKA"]:
+            hedef_klasor = self.fabrika_klasor
+            kayit_modu = "Fabrika"
+        else:
+            hedef_klasor = self.ofis_klasor
+            kayit_modu = "Ofis"
             
-        # 1. Veriyi CSV Dosyasına Ekle
-        with open(self.dosya_adi, mode='a', newline='', encoding='utf-8') as dosya:
+        dosya_adi = f"ihlal_{bolge}_{dosya_zaman}.jpg"
+        tam_yol = os.path.join(hedef_klasor, dosya_adi)
+        
+        # Fotoğrafı ilgili klasöre kaydet
+        cv2.imwrite(tam_yol, kare)
+        
+        with open(self.csv_dosya, mode='a', newline='', encoding='utf-8') as dosya:
             yazici = csv.writer(dosya)
-            yazici.writerow([tarih, saat_csv, mod, bolge, risk_seviyesi, round(aci_degeri, 2), skor, foto_ismi])
-            
-        # 2. Veriyi SQLite Veritabanına Ekle 
-        baglanti = sqlite3.connect(self.db_adi)
-        imlec = baglanti.cursor()
-        imlec.execute('''
-            INSERT INTO isg_kayitlari 
-            (tarih, saat, mod, vucut_bolgesi, risk_seviyesi, aci_degeri, rula_skoru, kanit_gorseli)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (tarih, saat_csv, mod, bolge, risk_seviyesi, round(aci_degeri, 2), skor, foto_ismi))
-        baglanti.commit()
-        baglanti.close()
-        
-        print(f" LOG KAYDEDILDI (CSV + SQLite): {saat_csv} | {bolge}")
+            tehlike_aciklamasi = f"{bolge} ({risk_seviyesi})"
+            yazici.writerow([zaman, kayit_modu, tehlike_aciklamasi, f"{float(aci_degeri):.1f}", skor, tam_yol])

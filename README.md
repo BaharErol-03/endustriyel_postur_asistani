@@ -222,4 +222,25 @@ Bu aşamada projenin arka plan motorları, son kullanıcıya hitap edecek modern
 * Kambur duruş analiz motoru arayüze başarıyla bağlanmış; iskelet çizimleri ve hesaplanan açılar canlı olarak arayüz ekranına yansıtılmıştır.
 * İhlal durumlarında tetiklenen tehlike uyarıları, arayüzdeki log kutusuna anlık metin olarak düşecek şekilde yapılandırılmıştır.
 * Sistemde yaşanabilecek olası kamera sürücüsü gecikmeleri veya matris hesaplama hatalarının arayüzü sessizce çökertmesini engellemek amacıyla `try-except` blokları kurulmuştur. 
-* Olası hatalar sistem durdurulmadan doğrudan arayüzdeki log kutusuna yazdırılarak hata ayıklama süreci kolaylaştırılmıştır.
+* Olası hatalar sistem durdurulmadan doğrudan arayüzdeki log kutusuna yazdırılarak hata ayıklama süreci kolaylaştırılmıştır.  
+
+## Aşama 13:
+
+Projenin Fabrika Modülü, endüstriyel sahalarda ve üretim hatlarında gerçek zamanlı risk analizi yapabilecek dayanıklı bir yapıya kavuşturulmuştur.
+
+1. Fabrika Modu ve Ergonomi Analiz Entegrasyonu:
+Sistem, endüstriyel operatörlerin duruş bozukluklarını tespit etmek için REBA ve RULA tabanlı yapay zeka ergonomi motoruyla tam entegre edildi.
+Operatörün kol, bacak ve omurga açıları anlık olarak hesaplanarak risk seviyeleri milisaniyeler içinde sınıflandırıldı.
+
+2. Fabrika Modeline Özel Otonom Klasör ve Loglama Hiyerarşisi:
+Veri karmaşasını önlemek adına geliştirilen merkezi VeriKaydedici sınıfı, fabrika moduna özel olarak yapılandırıldı.
+Sistem çalıştırıldığında ana kanitlar/ dizini altında otomatik olarak fabrika/ alt klasörü inşa edilir. Fabrika modunda tespit edilen tüm ihlal görselleri tarih ve saat damgasıyla (örn: ihlal_Kol_Uzanma_20260806.jpg) bu dizine güvenle arşivlenir.
+Tespit edilen her anomali, detaylı açı değerleri ve risk skorlarıyla birlikte isg_rapor.csv dosyasına otomatik olarak loglanır.
+
+3. Mod Bazlı Akıllı Raporlama ve Dashboard Filtreleme:
+İSG uzmanlarının geçmiş kayıtları daha temiz inceleyebilmesi için arayüze dinamik filtreleme özelliği kazandırıldı.
+İSG uzmanı Fabrika Modu aktifken Kayıtlar ve Raporlar paneline giriş yaptığında, arayüz otomatik olarak filtreleme yapar ve yalnızca fabrika sahasında gerçekleşen ihlal kayıtlarını ile ilgili kanıt görsellerini listeler.
+
+4. Fabrika Arayüz Optimizasyonu ve Görsel Çıktılar:
+Kamera akışı üzerine binen uyarı metinleri ve risk sınırlayıcı kutular operatörün hareket alanını kapatmayacak şekilde köşelere ve optimize edilmiş koordinatlara sabitlendi.
+Acil müdahale gerektiren yüksek riskli durumlarda anlık sesli/görsel log bildirim mekanizmaları kararlı hale getirildi.

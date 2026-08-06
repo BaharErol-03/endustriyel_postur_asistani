@@ -8,8 +8,7 @@ class OfisModuHatti:
         self.video_kaynagi = video_kaynagi
         self.kirpma_piksel = kirpma_piksel 
         
-        # Kanıtlı Veri Kaydediciyi Başlat
-        self.kaydedici = VeriKaydedici(dosya_adi="ofis_isg_raporu.csv", kanit_klasoru="ofis_kanitlari")
+        self.kaydedici = VeriKaydedici()
         
         # MediaPipe Pose (İskelet) Modelini Kur
         self.mp_pose = mp.solutions.pose
@@ -73,7 +72,6 @@ class OfisModuHatti:
                     self.son_uyari_zamani = su_an
                     ihlal_durumu = f"Kambur Duruş Tespit Edildi! (Açı: {int(vucut_acisi)})"
 
-        # İşlenmiş kısmı orijinal karenin içine geri koy
         if y2 <= orijinal_h and x2 <= orijinal_w:
             kare[y1:y2, x1:x2] = islem_karesi
             
