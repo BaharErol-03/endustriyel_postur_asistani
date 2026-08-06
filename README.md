@@ -209,3 +209,17 @@ Bu aşamada projenin ana motorunu oluşturan arka plan mimarisi tamamlanmış ve
 ## 3. Python Tabanlı Arayüz İskeleti (`arayuz.py`)
 Motorların birbirine bağlanması ve sistemin tek bir merkezden kontrol edilebilmesi için CustomTkinter kullanılarak `.py` uzantılı bir arayüz modülü oluşturuldu:
 * **SPA (Single Page Application) Mimarisi:** `arayuz.py` dosyası, sistemin modüller arası geçişini (Fabrika Modu, Ofis Modu, Ana Menü) arka planda yönetmek için tasarlandı. Butonlara tıklandığında yeni pencereler açmak yerine, ana pencere içindeki çerçeve (frame) bellekten silinip hedeflenen modül aynı ekranda yeniden çizilecek şekilde yapılandırıldı.
+
+## Aşama 12:
+## Güncelleme Notları
+Bu aşamada projenin arka plan motorları, son kullanıcıya hitap edecek modern bir arayüz ile birleştirilmiş ve sistemin kullanılabilirliği üst seviyeye taşınmıştır.
+
+* Terminal tabanlı kontrol yapısı terk edilerek, `CustomTkinter` kütüphanesi ile karanlık tema destekli, modern bir kontrol paneli `arayuz.py` kodlanmıştır.
+* Ekran yönetimi ızgara sistemiyle tasarlanmış; sol tarafa kontrol menüsü, sağ tarafa ise canlı kamera akışı ve sistem bildirimlerinin düşeceği "Canlı Log Kutusu" entegre edilmiştir.
+* Görüntü işleme projelerindeki en büyük sorunlardan biri olan OpenCV `while True` ve Arayüz `mainloop` döngü çakışmaları engellenmiştir.
+* Sistem, arayüzü kilitlememesi için "Zamanlayıcı Döngü" mantığına geçirilmiş ve kamera okuma işlemleri Tkinter'ın milisaniyelik `.after()` metoduyla asenkron hale getirilmiştir.
+* Arka planda çalışan İSG analiz motorları `ofis_modu_hatti.py`, kendi döngülerinden kurtarılarak dışarıdan gelen tek bir fotoğraf karesini analiz edip geri döndüren `kare_isle` "İşçi-Patron" mimarisine geçirilmiştir.
+* Kambur duruş analiz motoru arayüze başarıyla bağlanmış; iskelet çizimleri ve hesaplanan açılar canlı olarak arayüz ekranına yansıtılmıştır.
+* İhlal durumlarında tetiklenen tehlike uyarıları, arayüzdeki log kutusuna anlık metin olarak düşecek şekilde yapılandırılmıştır.
+* Sistemde yaşanabilecek olası kamera sürücüsü gecikmeleri veya matris hesaplama hatalarının arayüzü sessizce çökertmesini engellemek amacıyla `try-except` blokları kurulmuştur. 
+* Olası hatalar sistem durdurulmadan doğrudan arayüzdeki log kutusuna yazdırılarak hata ayıklama süreci kolaylaştırılmıştır.
