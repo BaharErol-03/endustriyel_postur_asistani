@@ -244,3 +244,17 @@ Tespit edilen her anomali, detaylı açı değerleri ve risk skorlarıyla birlik
 4. Fabrika Arayüz Optimizasyonu ve Görsel Çıktılar:
 Kamera akışı üzerine binen uyarı metinleri ve risk sınırlayıcı kutular operatörün hareket alanını kapatmayacak şekilde köşelere ve optimize edilmiş koordinatlara sabitlendi.
 Acil müdahale gerektiren yüksek riskli durumlarda anlık sesli/görsel log bildirim mekanizmaları kararlı hale getirildi.
+
+## Aşama 14:
+
+Proje, görsel bir takip aracı olmaktan çıkarak dinamik tepkiler verebilen **Akıllı bir İSG  Asistanına** dönüştürülmüştür.
+
+ *   Sisteme `gTTS` ve `pygame` kütüphaneleri entegre edilerek, tespit edilen ihlal türüne özel dinamik sesli uyarı altyapısı kurulmuştur.
+ *   Uyarı sesleri `io.BytesIO` kullanılarak anlık olarak **RAM (bellek) üzerinde** üretilip çalınmaktadır.
+ *   Sesli bildirimlerin ana döngüyü kilitlenmesini önlemek için, ses çalma işlemleri `threading` mimarisiyle arka plana alınmıştır. Bu sayede OpenCV görüntü işleme döngüsü ve arayüz akıcılığı kesintisiz devam etmektedir.
+
+ *   Ofis modülü, sadece bel ve sırt açısını denetlemekle kalmayıp, kullanıcının monitöre olan mesafesini de analiz edecek şekilde geliştirilmiştir.
+ *   MediaPipe referans noktaları (sol ve sağ kulak arasındaki piksel mesafesi) kullanılarak geliştirilen algoritmik eşik sistemiyle, operatör ekrana fazla yaklaştığında sesli ve görsel **"Ekrana Çok Yaklaştınız"** uyarıları üretilmektedir.
+
+ *   Yapay zeka motorlarının sadece canlı web kamerası (`cv2.VideoCapture(0)`) ile değil, harici stok `.mp4` video dosyaları üzerinden de kare-kare çalışabilmesi sağlanmıştır. 
+ *   Bu entegrasyon sayesinde fabrika sahası ve ofis ortamı simüle edilerek sistemin ihlal yakalama, tekrar sayma ve risk skorlama (REBA/RULA) mekanizmaları uçtan uca test edilmiştir.

@@ -1,5 +1,4 @@
 import cv2
-import math
 from cekirdek.poz_tahminci import PozTahminci
 from cekirdek.nokta_semasi import Nokta, guvenilir_mi
 from matematik_motoru.aci_hesaplayici import uc_noktadan_aci_hesapla
@@ -14,11 +13,21 @@ from orkestrasyon.sesli_uyari import SesliUyari
 
 
 class FabrikaModuHatti:
-    ASIRI_UZANMA_ACI_ESIGI = 155          
-    ASIRI_UZANMA_YATAY_ORAN = 0.55        
-    OMUZ_ASIMETRI_ORTA_ESIK = 10          
-    OMUZ_ASIMETRI_YUKSEK_ESIK = 20        
-    VARSAYILAN_TASIMA_YUK_SKORU = 1       
+    ASIRI_UZANMA_ACI_ESIGI = 155
+    ASIRI_UZANMA_YATAY_ORAN = 0.55
+    OMUZ_ASIMETRI_ORTA_ESIK = 10
+    OMUZ_ASIMETRI_YUKSEK_ESIK = 20
+    VARSAYILAN_TASIMA_YUK_SKORU = 1
+
+    GOVDE_NOTR_ESIGI = 5
+    GOVDE_HAFIF_RISK_ESIGI = 20
+    GOVDE_YUKSEK_RISK_ESIGI = 60
+
+    BOYUN_NOTR_ESIGI = 20
+    BOYUN_YUKSEK_RISK_ESIGI = 45
+
+    DIZ_FLEKSIYON_ORTA_ESIGI = 30
+    DIZ_FLEKSIYON_YUKSEK_ESIGI = 60
 
     def __init__(self, kirpma_piksel=(370, 1224, 171, 611), goster_genislik=520):
         self.tahminci = PozTahminci()
@@ -40,11 +49,19 @@ class FabrikaModuHatti:
         self.son_kayit_zamani_govde = 0
         self.kayit_cooldown_saniye = 3.0
 
+        self._son_tasima_sonucu = {
+            "tekrar_sayisi": 0, "durum": "BEKLIYOR", "tasima_devam_ediyor": False,
+            "mesaj": "", "son_teknik": None, "ortalama_sure": 0.0,
+        }
+
         self.hesaplanacak_bolgeler = [
             ("Sol Kol", Nokta.SOL_OMUZ, Nokta.SOL_DIRSEK, Nokta.SOL_EL_BILEGI, "KOL"),
             ("Sag Kol", Nokta.SAG_OMUZ, Nokta.SAG_DIRSEK, Nokta.SAG_EL_BILEGI, "KOL"),
-            ("Omuz Asimetrisi", Nokta.SAG_OMUZ, Nokta.SOL_OMUZ, Nokta.SOL_OMUZ, "ASIMETRI"),
             ("Ayakta Bel", Nokta.SOL_OMUZ, Nokta.SOL_KALCA, Nokta.SOL_KALCA, "AYAKTA_BEL"),
+            ("Sol Diz", Nokta.SOL_KALCA, Nokta.SOL_DIZ, Nokta.SOL_AYAK_BILEGI, "DIZ"),
+            ("Sag Diz", Nokta.SAG_KALCA, Nokta.SAG_DIZ, Nokta.SAG_AYAK_BILEGI, "DIZ"),
+            ("Boyun", Nokta.SOL_KULAK, Nokta.SOL_OMUZ, Nokta.SOL_OMUZ, "BOYUN"),
+            ("Omuz Asimetrisi", Nokta.SAG_OMUZ, Nokta.SOL_OMUZ, Nokta.SOL_OMUZ, "ASIMETRI"),
         ]
 
     def _guvenli_kirp(self, kare):
@@ -65,26 +82,9 @@ class FabrikaModuHatti:
     def aci_hesapla(self, a, b, c):
         return uc_noktadan_aci_hesapla(a, b, c)
 
-    def _bilgi_kutusu_ciz(self, kare, metin, x, ust_y, font_olcegi, renk, kalinlik=1, dolgu=4, sagdan_hizala=False):
-        font = cv2.FONT_HERSHEY_SIMPLEX
-        (yazi_genisligi, yazi_yuksekligi), taban_cizgisi = cv2.getTextSize(metin, font, font_olcegi, kalinlik)
-
-        kutu_genislik = yazi_genisligi + (2 * dolgu)
-        kutu_yuksekligi = yazi_yuksekligi + taban_cizgisi + (2 * dolgu)
-
-        if sagdan_hizala:
-            x_baslangic = x - kutu_genislik
-        else:
-            x_baslangic = x
-
-        alt_y = ust_y + kutu_yuksekligi
-
-        cv2.rectangle(kare, (x_baslangic, ust_y), (x_baslangic + kutu_genislik, alt_y), (0, 0, 0), -1)
-        
-        metin_y = alt_y - dolgu - taban_cizgisi
-        cv2.putText(kare, metin, (x_baslangic + dolgu, metin_y), font, font_olcegi, renk, kalinlik)
-
-        return alt_y
+    def _bos_kare_bilgisi_ciz(self, kare, genislik):
+        BindirmeCizici.kutu_metni_ciz(kare, "Kisi algilanmadi", 15, 15, 0.5, (0, 165, 255))
+        return kare
 
     def kare_isle(self, kare):
         yakalanan_ihlaller = []
@@ -94,14 +94,21 @@ class FabrikaModuHatti:
 
         kare, insan_var = self.kkd.kontrol_et(kare)
 
+        if not insan_var:
+            kare = self._bos_kare_bilgisi_ciz(kare, genislik)
+            return kare, None
+
         sonuclar = self.tahminci.poz_bul(kare)
         kare = self.tahminci.cizim_yap(kare)
 
         reba_skorlar = {"ust_kol": 1, "alt_kol": 1, "bilek": 1, "boyun": 1, "govde": 1, "bacak": 1}
         rula_skorlar = {"ust_kol": 1, "alt_kol": 1, "bilek": 1, "bilek_bukulme": 1, "boyun": 1, "govde": 1, "bacak": 1}
-        tasima_sonucu = {"tekrar_sayisi": 0, "ortalama_sure": 0.0, "mesaj": ""}
 
         reba_yuk_skoru_a = 0
+        govde_bukulme_var = False
+        diz_fleksiyon_degerleri = []
+        bel_acisi_ham = None
+        diz_acilari_ham = []
 
         if sonuclar.pose_landmarks:
             landmarks = sonuclar.pose_landmarks.landmark
@@ -109,58 +116,123 @@ class FabrikaModuHatti:
             for bolge_adi, n1_enum, merkez_enum, n3_enum, analizor_turu in self.hesaplanacak_bolgeler:
                 n1, merkez, n3 = landmarks[n1_enum.value], landmarks[merkez_enum.value], landmarks[n3_enum.value]
 
-                if guvenilir_mi(n1) and guvenilir_mi(merkez) and (guvenilir_mi(n3) or analizor_turu == "AYAKTA_BEL"):
-                    p1, p2, p3 = (n1.x, n1.y), (merkez.x, merkez.y), (n3.x, n3.y)
+                n1_gerekli = analizor_turu != "BOYUN"
+                n3_gerekli = analizor_turu not in ("AYAKTA_BEL", "BOYUN")
 
-                    risk_durumu = "GUVENLI"
-                    gosterilecek_aci = 0
+                if not (guvenilir_mi(merkez) and (not n1_gerekli or guvenilir_mi(n1)) and (not n3_gerekli or guvenilir_mi(n3))):
+                    continue
 
-                    if analizor_turu == "KOL":
-                        ust_kol_acisi = uc_noktadan_aci_hesapla((p1[0], p1[1] + 1.0), p1, p2)
-                        gosterilecek_aci = ust_kol_acisi
+                p1, p2, p3 = (n1.x, n1.y), (merkez.x, merkez.y), (n3.x, n3.y)
+                risk_durumu = "GUVENLI"
+                gosterilecek_aci = 0
 
-                        if ust_kol_acisi <= 20:
-                            ust_skor = 1
-                        elif ust_kol_acisi <= 45:
-                            ust_skor, risk_durumu = 2, "ORTA_RISK"
-                        elif ust_kol_acisi <= 90:
-                            ust_skor, risk_durumu = 3, "YUKSEK_RISK"
+                if analizor_turu == "KOL":
+                    ust_kol_acisi = uc_noktadan_aci_hesapla((p1[0], p1[1] + 1.0), p1, p2)
+                    gosterilecek_aci = ust_kol_acisi
+
+                    if ust_kol_acisi <= 20:
+                        ust_skor = 1
+                    elif ust_kol_acisi <= 45:
+                        ust_skor, risk_durumu = 2, "ORTA_RISK"
+                    elif ust_kol_acisi <= 90:
+                        ust_skor, risk_durumu = 3, "YUKSEK_RISK"
+                    else:
+                        ust_skor, risk_durumu = 4, "YUKSEK_RISK"
+
+                    reba_skorlar["ust_kol"] = max(reba_skorlar["ust_kol"], ust_skor)
+
+                elif analizor_turu == "ASIMETRI":
+                    aci = uc_noktadan_aci_hesapla(p1, p2, (p2[0] + 1.0, p2[1]))
+                    if aci > 90:
+                        aci = 180 - aci
+                    gosterilecek_aci = aci
+
+                    if aci > self.OMUZ_ASIMETRI_YUKSEK_ESIK:
+                        govde_bukulme_var = True
+                        risk_durumu = "YUKSEK_RISK"
+                        self.uyari_yoneticisi.uyari_ekle("DİKKAT! Omuz Asimetrisi!", risk_durumu)
+                        yakalanan_ihlaller.append("Omuz Asimetrisi (Yuksek)")
+                    elif aci > self.OMUZ_ASIMETRI_ORTA_ESIK:
+                        risk_durumu = "ORTA_RISK"
+
+                elif analizor_turu == "AYAKTA_BEL":
+                    bel_acisi = uc_noktadan_aci_hesapla(p1, p2, (p2[0], p2[1] - 1.0))
+                    gosterilecek_aci = bel_acisi
+                    bel_acisi_ham = bel_acisi
+
+                    if bel_acisi <= self.GOVDE_NOTR_ESIGI:
+                        reba_skorlar["govde"] = max(reba_skorlar["govde"], 1)
+                    elif bel_acisi <= self.GOVDE_HAFIF_RISK_ESIGI:
+                        reba_skorlar["govde"] = max(reba_skorlar["govde"], 2)
+                    elif bel_acisi <= self.GOVDE_YUKSEK_RISK_ESIGI:
+                        reba_skorlar["govde"] = max(reba_skorlar["govde"], 3)
+                        risk_durumu = "ORTA_RISK"
+                        self.uyari_yoneticisi.uyari_ekle("DİKKAT! Bel Bükülmesi!", risk_durumu)
+                    else:
+                        reba_skorlar["govde"] = max(reba_skorlar["govde"], 4)
+                        risk_durumu = "YUKSEK_RISK"
+                        self.uyari_yoneticisi.uyari_ekle("DİKKAT! Aşırı Bel Bükülmesi!", risk_durumu)
+
+                elif analizor_turu == "DIZ":
+                    diz_acisi = uc_noktadan_aci_hesapla(p1, p2, p3)  # p1=kalca, p2=diz, p3=ayak bilegi
+                    fleksiyon = max(0.0, 180 - diz_acisi)
+                    diz_fleksiyon_degerleri.append(fleksiyon)
+                    diz_acilari_ham.append(diz_acisi)
+                    gosterilecek_aci = diz_acisi
+
+                    if fleksiyon < self.DIZ_FLEKSIYON_ORTA_ESIGI:
+                        risk_durumu = "GUVENLI"
+                    elif fleksiyon < self.DIZ_FLEKSIYON_YUKSEK_ESIGI:
+                        risk_durumu = "ORTA_RISK"
+                    else:
+                        risk_durumu = "YUKSEK_RISK"
+
+                elif analizor_turu == "BOYUN":
+                
+                    kafa_noktasi = n1 if guvenilir_mi(n1) else landmarks[Nokta.BURUN.value]
+                    if guvenilir_mi(kafa_noktasi):
+                        kp = (kafa_noktasi.x, kafa_noktasi.y)
+                        boyun_acisi = uc_noktadan_aci_hesapla(kp, p2, (p2[0], p2[1] - 1.0))
+                        gosterilecek_aci = boyun_acisi
+
+                        if boyun_acisi <= self.BOYUN_NOTR_ESIGI:
+                            reba_skorlar["boyun"] = 1
                         else:
-                            ust_skor, risk_durumu = 4, "YUKSEK_RISK"
+                            reba_skorlar["boyun"] = 2
+                            risk_durumu = "ORTA_RISK" if boyun_acisi <= self.BOYUN_YUKSEK_RISK_ESIGI else "YUKSEK_RISK"
+                    else:
+                        continue  
 
-                        reba_skorlar["ust_kol"] = max(reba_skorlar["ust_kol"], ust_skor)
-
-                    elif analizor_turu == "ASIMETRI":
-                        aci = uc_noktadan_aci_hesapla(p1, p2, (p2[0] + 1.0, p2[1]))
-                        if aci > 90:
-                            aci = 180 - aci
-                        gosterilecek_aci = aci
-
-                        if aci > self.OMUZ_ASIMETRI_YUKSEK_ESIK:
-                            reba_skorlar["govde"] = min(reba_skorlar["govde"] + 1, 6)
-                            risk_durumu = "YUKSEK_RISK"
-                            self.uyari_yoneticisi.uyari_ekle("DIKKAT! Omuz Asimetrisi!", risk_durumu)
-                            yakalanan_ihlaller.append("Omuz Asimetrisi (Yüksek)")
-                        elif aci > self.OMUZ_ASIMETRI_ORTA_ESIK:
-                            risk_durumu = "ORTA_RISK"
-
-                    elif analizor_turu == "AYAKTA_BEL":
-                        bel_acisi = uc_noktadan_aci_hesapla(p1, p2, (p2[0], p2[1] - 1.0))
-                        gosterilecek_aci = bel_acisi
-                        tasima_sonucu = self.tasima_takipcisi.analiz_et(bel_acisi)
-
-                        if tasima_sonucu.get("tasima_devam_ediyor", False):
-                            reba_yuk_skoru_a = self.VARSAYILAN_TASIMA_YUK_SKORU
-
-                        if bel_acisi > 40:
-                            risk_durumu = "ORTA_RISK" if bel_acisi < 70 else "YUKSEK_RISK"
-                            self.uyari_yoneticisi.uyari_ekle("DIKKAT! Bel Bukulmesi!", risk_durumu)
-
+                if analizor_turu != "AYAKTA_BEL":
                     kare = BindirmeCizici.aci_metni_ciz(
                         kare, int(merkez.x * genislik), int(merkez.y * yukseklik),
                         gosterilecek_aci, risk_durumu, analizor_turu,
                     )
+
+            if govde_bukulme_var:
+                reba_skorlar["govde"] = min(reba_skorlar["govde"] + 1, 6)
+
             
+            if diz_fleksiyon_degerleri:
+                en_yuksek_fleksiyon = max(diz_fleksiyon_degerleri)
+                if en_yuksek_fleksiyon < self.DIZ_FLEKSIYON_ORTA_ESIGI:
+                    reba_skorlar["bacak"] = 1
+                elif en_yuksek_fleksiyon < self.DIZ_FLEKSIYON_YUKSEK_ESIGI:
+                    reba_skorlar["bacak"] = 2
+                else:
+                    reba_skorlar["bacak"] = 3
+
+            if bel_acisi_ham is not None:
+                diz_ortalama_ham = (sum(diz_acilari_ham) / len(diz_acilari_ham)) if diz_acilari_ham else None
+                tasima_sonucu = self.tasima_takipcisi.analiz_et(bel_acisi_ham, diz_ortalama_ham)
+                self._son_tasima_sonucu = tasima_sonucu
+            else:
+                
+                tasima_sonucu = self._son_tasima_sonucu
+
+            if tasima_sonucu.get("tasima_devam_ediyor", False):
+                reba_yuk_skoru_a = self.VARSAYILAN_TASIMA_YUK_SKORU
+
             sol_omuz, sag_omuz = landmarks[Nokta.SOL_OMUZ.value], landmarks[Nokta.SAG_OMUZ.value]
             sag_dirsek = landmarks[Nokta.SAG_DIRSEK.value]
             sag_bilek = landmarks[Nokta.SAG_EL_BILEGI.value]
@@ -179,29 +251,24 @@ class FabrikaModuHatti:
 
                 if kol_duz_mu and yatay_uzanma_var_mi:
                     rula_skorlar["alt_kol"] = 3
-                    risk_durumu = "YUKSEK_RISK"
-
-                    cv2.putText(
-                        kare, "TEHLIKE: Asiri Uzanma!", (15, int(yukseklik * 0.22)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2,
-                    )
+                    uzanma_risk_durumu = "YUKSEK_RISK"
 
                     simdiki_zaman = cv2.getTickCount()
                     gecen_sure = (simdiki_zaman - self.son_kayit_zamani_uzanma) / cv2.getTickFrequency()
 
                     if gecen_sure > self.kayit_cooldown_saniye:
                         self.kaydedici.kaydet(
-                            mod="OPERATOR", bolge="Kol_Uzanma", risk_seviyesi=risk_durumu,
+                            mod="OPERATOR", bolge="Kol_Uzanma", risk_seviyesi=uzanma_risk_durumu,
                             aci_degeri=dirsek_acisi, skor=3, kare=kare,
                         )
-                        self.ses_sistemi.uyar("Lutfen kollarinizi panellere asiri uzatmayin.")
+                        self.ses_sistemi.uyar("Lütfen kollarınızı aşırı uzatmayın.")
                         self.son_kayit_zamani_uzanma = simdiki_zaman
                         yakalanan_ihlaller.append("Aşırı Uzanma İhlali")
 
-                    self.uyari_yoneticisi.uyari_ekle("DIKKAT! Panellere Asiri Uzanma!", risk_durumu)
+                    self.uyari_yoneticisi.uyari_ekle("DIKKAT! Aşırı Uzanma!", uzanma_risk_durumu)
                     kare = BindirmeCizici.aci_metni_ciz(
                         kare, int(sag_dirsek.x * genislik), int(sag_dirsek.y * yukseklik),
-                        dirsek_acisi, risk_durumu, "UZANMA",
+                        dirsek_acisi, uzanma_risk_durumu, "UZANMA",
                     )
 
             if guvenilir_mi(sol_omuz) and guvenilir_mi(sag_omuz) and guvenilir_mi(sol_kalca):
@@ -213,21 +280,23 @@ class FabrikaModuHatti:
 
                     if donus_orani < 0.45:
                         rula_skorlar["govde"] = 4
-                        risk_durumu = "YUKSEK_RISK"
+                        donus_risk_durumu = "YUKSEK_RISK"
 
                         simdiki_zaman = cv2.getTickCount()
                         gecen_sure = (simdiki_zaman - self.son_kayit_zamani_govde) / cv2.getTickFrequency()
 
                         if gecen_sure > self.kayit_cooldown_saniye:
                             self.kaydedici.kaydet(
-                                mod="OPERATOR", bolge="Govde_Donus", risk_seviyesi=risk_durumu,
+                                mod="OPERATOR", bolge="Govde_Donus", risk_seviyesi=donus_risk_durumu,
                                 aci_degeri=donus_orani, skor=4, kare=kare,
                             )
                             self.ses_sistemi.uyar("Tehlikeli gövde dönüşü tespit edildi. Lütfen duruşunuzu düzeltin.")
                             self.son_kayit_zamani_govde = simdiki_zaman
-                            yakalanan_ihlaller.append("Tehlikeli Gövde Dönüşü")
+                            yakalanan_ihlaller.append("Tehlikeli Govde Donusu")
 
-                        self.uyari_yoneticisi.uyari_ekle("DIKKAT! Tehlikeli Gövde Dönüşü!", risk_durumu)
+                        self.uyari_yoneticisi.uyari_ekle("DİKKAT! Tehlikeli Gövde Dönüşü!", donus_risk_durumu)
+        else:
+            tasima_sonucu = self._son_tasima_sonucu
 
         reba_sonuc = self.reba_hesaplayici.hesapla(
             **reba_skorlar, yuk_skoru_a=reba_yuk_skoru_a, yuk_skoru_b=0, etkinlik_skoru=0
@@ -236,32 +305,41 @@ class FabrikaModuHatti:
             **rula_skorlar, kas_kullanimi_a=1, guc_yuku_a=0, kas_kullanimi_b=0, guc_yuku_b=0
         )
 
-        kutu_yazi_olcegi = 0.5 
-        bosluk_araligi = 5
-        
+        kutu_yazi_olcegi = 0.45
+        bosluk_araligi = 4
+
         reba_kisa_etiket = str(reba_sonuc['risk_etiketi']).split(':')[0]
         rula_kisa_etiket = str(rula_sonuc['risk_etiketi']).split(':')[0]
 
+        # --- SOL UST KOSE: REBA + tekrar sayaci + (varsa) son teknik ---
         y_imleci_sol = 15
         reba_metin = f"REBA: {reba_sonuc['nihai_skor']} ({reba_kisa_etiket})"
-        y_imleci_sol = self._bilgi_kutusu_ciz(
+        y_imleci_sol = BindirmeCizici.kutu_metni_ciz(
             kare, reba_metin, 15, y_imleci_sol, kutu_yazi_olcegi, (255, 255, 255)
         )
         y_imleci_sol += bosluk_araligi
 
         istatistik_metni = f"Tasima: {tasima_sonucu['tekrar_sayisi']} | Ort: {tasima_sonucu['ortalama_sure']:.1f}s"
-        self._bilgi_kutusu_ciz(
+        y_imleci_sol = BindirmeCizici.kutu_metni_ciz(
             kare, istatistik_metni, 15, y_imleci_sol, kutu_yazi_olcegi, (0, 255, 255)
         )
 
+        if tasima_sonucu.get("son_teknik"):
+            y_imleci_sol += bosluk_araligi
+            teknik_renk = (0, 255, 0) if "SQUAT" in tasima_sonucu["son_teknik"] else (0, 0, 255)
+            BindirmeCizici.kutu_metni_ciz(
+                kare, f"Teknik: {tasima_sonucu['son_teknik']}", 15, y_imleci_sol, kutu_yazi_olcegi, teknik_renk
+            )
+
         y_imleci_sag = 15
-        sag_kenar_x = genislik - 15  
+        sag_kenar_x = genislik - 15
         rula_metin = f"RULA: {rula_sonuc['nihai_skor']} ({rula_kisa_etiket})"
-        self._bilgi_kutusu_ciz(
+        y_imleci_sag = BindirmeCizici.kutu_metni_ciz(
             kare, rula_metin, sag_kenar_x, y_imleci_sag, kutu_yazi_olcegi, (255, 255, 255), sagdan_hizala=True
         )
+        y_imleci_sag += bosluk_araligi
 
-        kare = self.uyari_yoneticisi.uyarilari_ciz(kare)
+        kare, _ = self.uyari_yoneticisi.uyarilari_ciz(kare, y_imleci_sag, sag_kenar_x, sagdan_hizala=True)
+
         ihlal_metni = " | ".join(yakalanan_ihlaller) if yakalanan_ihlaller else None
-
         return kare, ihlal_metni

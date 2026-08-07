@@ -80,9 +80,9 @@ class ISGArayuz(ctk.CTk):
         if self.cap is None:
             self.log_yaz(">>> Ofis Modu Yapay Zeka Motoru Aktifleştirildi.")
             self.aktif_mod = "ofis"
-            self.cap = cv2.VideoCapture(0, cv2.CAP_DSHOW) 
+            self.cap = cv2.VideoCapture("test_video1.mp4", cv2.CAP_DSHOW) 
             if not self.cap.isOpened():
-                self.cap = cv2.VideoCapture(0)
+                self.cap = cv2.VideoCapture("test_video1.mp4")
             self.video_guncelle()
         else:
             self.aktif_mod = "ofis"
@@ -92,9 +92,9 @@ class ISGArayuz(ctk.CTk):
         if self.cap is None:
             self.log_yaz(">>> Fabrika Modu Yapay Zeka Motoru Aktifleştirildi.")
             self.aktif_mod = "fabrika"
-            self.cap = cv2.VideoCapture(0, cv2.CAP_DSHOW) 
+            self.cap = cv2.VideoCapture("test_video.mp4", cv2.CAP_DSHOW) 
             if not self.cap.isOpened():
-                self.cap = cv2.VideoCapture(0)
+                self.cap = cv2.VideoCapture("test_video.mp4")
             self.video_guncelle()
         else:
             self.aktif_mod = "fabrika"
