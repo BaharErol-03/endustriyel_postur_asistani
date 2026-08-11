@@ -48,8 +48,8 @@ class OfisModuHatti:
         self.kirpma_piksel = kirpma_piksel 
         
         self.kaydedici = VeriKaydedici()
-        self.ses_asistani = SesliUyari() # Ses motorunu başlattık
-        
+        self.ses_asistani = SesliUyari() 
+
         self.mp_pose = mp.solutions.pose
         self.pose = self.mp_pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5)
         self.mp_cizim = mp.solutions.drawing_utils
@@ -82,6 +82,14 @@ class OfisModuHatti:
         
         ihlal_durumu = None 
         
+        # Arayüze gidecek verileri tutacağımız temiz bir paket (Sözlük) oluşturuyoruz
+        ui_verileri = {
+            "skor": "-",
+            "aci": "-",
+            "mesafe": "-",
+            "uyari": "GÜVENLİ"
+        }
+        
         if sonuclar.pose_landmarks:
             self.mp_cizim.draw_landmarks(islem_karesi, sonuclar.pose_landmarks, self.mp_pose.POSE_CONNECTIONS)
             
@@ -94,46 +102,38 @@ class OfisModuHatti:
             sag_kalca = [koordinatlar[24].x * w, koordinatlar[24].y * h]
             
             vucut_acisi = self.aci_hesapla(sag_kulak, sag_omuz, sag_kalca)
+            ui_verileri["aci"] = int(vucut_acisi) # Açıyı pakete ekle
             
             # --- YAKINLIK HESAPLAMASI ---
             sol_kulak = [koordinatlar[7].x * w, koordinatlar[7].y * h]
-            # İki kulak arasındaki piksel mesafesi (Yüz genişliği)
             yuz_genisligi = math.hypot(sol_kulak[0] - sag_kulak[0], sol_kulak[1] - sag_kulak[1])
-            
-            # Ekrana bilgi yazdırıyoruz
-            cv2.putText(islem_karesi, f"Sirt Acisi: {int(vucut_acisi)}", (10, 30), 
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-            cv2.putText(islem_karesi, f"Yuz Genisligi (Piksel): {int(yuz_genisligi)}", (10, 55), 
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+            ui_verileri["mesafe"] = int(yuz_genisligi) # Mesafeyi pakete ekle
             
             su_an = cv2.getTickCount()
             
             # 1. KONTROL: KAMBURLUK İHLALİ
             if vucut_acisi < 140:
-                cv2.putText(islem_karesi, "TEHLIKE: KAMBUR!", (10, 90), 
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+                ui_verileri["uyari"] = "DİKKAT! Kambur Duruş" # Kırmızı kart için metin
+                ui_verileri["skor"] = "RULA: 5"             # Turuncu kart için skor
                 
                 saniye_farki = (su_an - self.son_kambur_uyari) / cv2.getTickFrequency()
-                if saniye_farki > 4: # Her 4 saniyede bir uyar (Spam engelleme)
+                if saniye_farki > 4: 
                     self.kaydedici.kaydet(mod="Ofis", bolge="Boyun/Sirt", risk_seviyesi="Yuksek", 
                                           aci_degeri=vucut_acisi, skor=5, kare=islem_karesi)
-                    
                     self.ses_asistani.uyar("Kambur duruş tespit edildi, lütfen dik oturun.")
-                    
+
                     self.son_kambur_uyari = su_an
                     ihlal_durumu = f"Kambur Duruş! (Açı: {int(vucut_acisi)})"
 
             # 2. KONTROL: EKRANA YAKINLIK İHLALİ
-            # Eşik değeri 150 piksel olarak belirledik. (İhtiyaca göre ide üzerinde değiştirebilirsin)
             elif yuz_genisligi > 150: 
-                cv2.putText(islem_karesi, "UYARI: EKRANA COK YAKINSINIZ!", (10, 120), 
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 165, 255), 2)
+                ui_verileri["uyari"] = "DİKKAT! Ekrana Fazla Yaklaşma" # Kırmızı kart için metin
+                ui_verileri["skor"] = "RULA: 3"                        # Turuncu kart için skor
                 
                 saniye_farki_yakinlik = (su_an - self.son_yakinlik_uyari) / cv2.getTickFrequency()
                 if saniye_farki_yakinlik > 4: 
                     self.kaydedici.kaydet(mod="Ofis", bolge="Goz/Boyun", risk_seviyesi="Orta", 
                                           aci_degeri=yuz_genisligi, skor=3, kare=islem_karesi)
-                    
                     self.ses_asistani.uyar("Ekrana çok yaklaştınız, lütfen mesafenizi koruyun.")
                     
                     self.son_yakinlik_uyari = su_an
@@ -142,4 +142,5 @@ class OfisModuHatti:
         if y2 <= orijinal_h and x2 <= orijinal_w:
             kare[y1:y2, x1:x2] = islem_karesi
             
-        return kare, ihlal_durumu
+        # Artık 3 parça veri döndürüyoruz: Görüntü, İhlal Logu ve Arayüz Veri Paketi
+        return kare, ihlal_durumu, ui_verileri

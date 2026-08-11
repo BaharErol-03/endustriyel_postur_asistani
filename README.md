@@ -258,3 +258,23 @@ Proje, görsel bir takip aracı olmaktan çıkarak dinamik tepkiler verebilen **
 
  *   Yapay zeka motorlarının sadece canlı web kamerası (`cv2.VideoCapture(0)`) ile değil, harici stok `.mp4` video dosyaları üzerinden de kare-kare çalışabilmesi sağlanmıştır. 
  *   Bu entegrasyon sayesinde fabrika sahası ve ofis ortamı simüle edilerek sistemin ihlal yakalama, tekrar sayma ve risk skorlama (REBA/RULA) mekanizmaları uçtan uca test edilmiştir.
+
+ ## Aşama 15:
+
+ Görüntü işleme esnasında kamera akışı üzerine basılan yorucu ve karmaşık metinler tamamen temizlendi. Bunun yerine, arayüzün sağ alt köşesine 4 adet modern veri kartı 2x2 ızgara düzeninde eklendi.
+
+Arayüz kütüphanesinin dinamik metin değişikliklerinde kartları esneterek ekranı kaydırması/titretmesi sorunu çözüldü. Kartlara sabit boyutlar atanarak metin uzunluğundan bağımsız, sarsılmaz ve endüstriyel standartlarda profesyonel bir panel görünümü elde edildi.
+
+Kamera çerçevesinin arayüzdeki hiyerarşisi artırıldı. Sol taraf boylu boyunca canlı akışa ayrılırken, sağ taraf dinamik grafik ve anlık veri kartlarını barındıran özel bir analiz bloğu olarak yeniden dizayn edildi.
+
+Hem Ofis hem de Fabrika yapay zeka motorlarındaki tüm ekrana yazı yazdırma ve şekil çizdirme işlemleri sistemden söküldü. İşlemci gücü sadece poz kestirimi ve skorlama için kullanılarak kare hızı optimizasyonu sağlandı.
+
+Motorların hesapladığı tüm veriler (Açı, Mesafe, REBA/RULA skorları, ihlal durumları), doğrudan ekrana basılmak yerine temiz bir yapıya paketlendi. Backend ile Frontend arasındaki veri iletimi tam modüler bir mimariye kavuşturuldu.
+
+Motorların güncellenmesi sırasında oluşan bağlama hataları ve arayüz eksiklikleri tespit edilip sistemin çökmesini engelleyecek şekilde onarıldı.
+
+Matplotlib tabanlı canlı postür grafiğinin Y ekseni tavan değeri ve kırmızı tehlike eşik çizgisi, seçilen çalışma moduna göre (Ofis için 130, Fabrika için 45) otomatik olarak kendini yeni sınırlara kalibre edecek şekilde akıllandırıldı.
+
+Sesli uyarı sistemi, her ufak postür sapmasında arka arkaya tetiklenip spam yaratması engellenerek doğrudan ana arayüzdeki akıllı grafiğe bağlandı. Artık sesli asistan, yalnızca operatörün risk verisi belirlenen kırmızı tehlike eşiğini aştığı zaman devreye girerek gerçek bir iş güvenliği asistanı gibi çalışıyor.
+
+Ses işleme mekanizmaları yapay zeka motorlarının temel yapılarına tam entegre edildi ve soğuma süreleri optimize edildi.
