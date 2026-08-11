@@ -108,8 +108,6 @@ class OfisModuHatti:
                 if saniye_farki > 4: 
                     self.kaydedici.kaydet(mod="Ofis", bolge="Boyun/Sirt", risk_seviyesi="Yuksek", 
                                           aci_degeri=vucut_acisi, skor=5, kare=islem_karesi)
-                    self.ses_asistani.uyar("Kambur duruş tespit edildi, lütfen dik oturun.")
-
                     self.son_kambur_uyari = su_an
                     ihlal_durumu = f"Kambur Duruş! (Açı: {int(vucut_acisi)})"
 
@@ -121,7 +119,6 @@ class OfisModuHatti:
                 if saniye_farki_yakinlik > 4: 
                     self.kaydedici.kaydet(mod="Ofis", bolge="Goz/Boyun", risk_seviyesi="Orta", 
                                           aci_degeri=yuz_genisligi, skor=3, kare=islem_karesi)
-                    self.ses_asistani.uyar("Ekrana çok yaklaştınız, lütfen mesafenizi koruyun.")
                     
                     self.son_yakinlik_uyari = su_an
                     ihlal_durumu = f"Ekrana Fazla Yaklaşma! (Mesafe: {int(yuz_genisligi)}px)"

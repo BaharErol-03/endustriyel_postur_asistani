@@ -278,3 +278,17 @@ Matplotlib tabanlı canlı postür grafiğinin Y ekseni tavan değeri ve kırmı
 Sesli uyarı sistemi, her ufak postür sapmasında arka arkaya tetiklenip spam yaratması engellenerek doğrudan ana arayüzdeki akıllı grafiğe bağlandı. Artık sesli asistan, yalnızca operatörün risk verisi belirlenen kırmızı tehlike eşiğini aştığı zaman devreye girerek gerçek bir iş güvenliği asistanı gibi çalışıyor.
 
 Ses işleme mekanizmaları yapay zeka motorlarının temel yapılarına tam entegre edildi ve soğuma süreleri optimize edildi.
+
+## Aşama 16:
+Bu güncelleme ile İSG Asistanı, sabit bir analiz programı olmaktan çıkarak çoklu durumları yönetebilen modüler ve dinamik bir yapıya kavuşturulmuştur. Yapay zeka motorunun ve arayüzün birbiriyle senkronize çalışması optimize edilmiş, fabrika ve ofis ortamları için senaryolar arası anlık geçiş altyapısı tamamlanmıştır.
+
+Kontrol paneli menüsü, kullanıcı karmaşasını önlemek adına hiyerarşik bir düzene sokulmuştur. "Fabrika Senaryoları" ve "Ofis Senaryoları" olmak üzere iki belirgin kategori oluşturulmuştur.
+Fabrika kategorisi altına "Lojistik / Taşıma" ve "Yüksekte Çalışma" senaryoları entegre edilmiş, bu modlar butonlar aracılığıyla tek tıkla seçilebilir hale getirilmiştir.
+Faz 3'te geliştirilecek olan "Forklift Hız Takibi" modülü için tasarımsal alan rezerve edilmiş ve sisteme pasif buton olarak eklenerek arayüz bütünlüğü sağlanmıştır.
+Menü öğelerinin boyut, renk ve konumlandırmaları, endüstriyel bir kontrol paneli standartlarına uygun olarak simetrik şekilde hizalanmıştır.
+
+Sistemin başlatma motoru (fabrika_modunu_baslat), tetiklenen butona göre özel parametreler (aktif senaryo adı ve spesifik video kaynağı) alacak şekilde yeniden programlanmıştır.
+"Lojistik / Taşıma" durumu için test_video.mp4 kaynağı, "Yüksekte Çalışma" durumu için ise test_video3.mp4 kaynağı dinamik olarak sisteme bağlanmıştır.
+Modlar arası geçiş yapıldığında, arka planda çalışan eski donanım ve video kaynaklarının serbest bırakılması sağlanmıştır. Bu sayede yeni senaryoya geçildiğinde eski videonun ekranda takılı kalması sorunu kalıcı olarak çözülmüş ve performans artırılmıştır.
+
+Kullanıcı arayüzden yeni bir senaryo seçtiğinde, sistem önceki durumu güvenli bir şekilde sonlandırır. Ardından sadece o senaryoya ait spesifik kuralları yükleyerek kaynak tüketimini minimuma indirir.

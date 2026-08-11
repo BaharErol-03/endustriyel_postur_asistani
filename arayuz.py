@@ -10,6 +10,7 @@ from orkestrasyon.ofis_modu_hatti import OfisModuHatti
 from orkestrasyon.fabrika_modu_hatti import FabrikaModuHatti
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
+from orkestrasyon.sesli_uyari import SesliUyari
 
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
@@ -29,6 +30,7 @@ class ISGArayuz(ctk.CTk):
         
         self.ofis_motoru = OfisModuHatti() 
         self.fabrika_motoru = FabrikaModuHatti()
+        self.ses_motoru = SesliUyari() 
 
         self.baslangic_zamani = None
         self.toplam_ihlal_sayisi = 0
@@ -40,29 +42,43 @@ class ISGArayuz(ctk.CTk):
     def sol_menu_olustur(self):
         self.sol_frame = ctk.CTkFrame(self, width=250, corner_radius=0)
         self.sol_frame.grid(row=0, column=0, sticky="nsew")
-        self.sol_frame.grid_rowconfigure(5, weight=1) 
+        self.sol_frame.grid_rowconfigure(9, weight=1) 
 
         self.baslik_label = ctk.CTkLabel(self.sol_frame, text="İSG Asistanı\nKontrol Paneli", 
                                          font=ctk.CTkFont(size=20, weight="bold"))
         self.baslik_label.grid(row=0, column=0, padx=20, pady=(20, 30))
 
-        self.btn_fabrika = ctk.CTkButton(self.sol_frame, text="🏭 Fabrika Modunu Başlat", height=40, 
-                                         command=self.fabrika_modunu_baslat)
-        self.btn_fabrika.grid(row=1, column=0, padx=20, pady=10)
+        self.lbl_fabrika_baslik = ctk.CTkLabel(self.sol_frame, text="🏭 Fabrika Senaryoları", font=ctk.CTkFont(size=14, weight="bold"), text_color="#3498db")
+        self.lbl_fabrika_baslik.grid(row=1, column=0, padx=20, pady=(10, 5))
 
-        self.btn_ofis = ctk.CTkButton(self.sol_frame, text="💻 Ofis Modunu Başlat", height=40,
+        self.btn_lojistik = ctk.CTkButton(self.sol_frame, text="📦 Lojistik / Taşıma", height=30, width=180,
+                                          command=lambda: self.fabrika_modunu_baslat("TASIMA", "test_video.mp4"))
+        self.btn_lojistik.grid(row=2, column=0, padx=20, pady=5)
+
+        self.btn_santiye = ctk.CTkButton(self.sol_frame, text="🏗️ Yüksekte Çalışma", height=30, width=180,
+                                         command=lambda: self.fabrika_modunu_baslat("YUKSEKTE_CALISMA", "test_video3.mp4"))
+        self.btn_santiye.grid(row=3, column=0, padx=20, pady=5)
+
+        self.btn_forklift = ctk.CTkButton(self.sol_frame, text="🚜 Forklift Hızı (Yakında)", height=30, width=180,
+                                          state="disabled", fg_color="gray")
+        self.btn_forklift.grid(row=4, column=0, padx=20, pady=5)
+
+        self.lbl_ofis_baslik = ctk.CTkLabel(self.sol_frame, text="🏢 Ofis Senaryoları", font=ctk.CTkFont(size=14, weight="bold"), text_color="#3498db")
+        self.lbl_ofis_baslik.grid(row=5, column=0, padx=20, pady=(25, 5))
+
+        self.btn_ofis = ctk.CTkButton(self.sol_frame, text="💻 Masabaşı Ergonomi", height=30, width=180,
                                       command=self.ofis_modunu_baslat)
-        self.btn_ofis.grid(row=2, column=0, padx=20, pady=10)
+        self.btn_ofis.grid(row=6, column=0, padx=20, pady=5)
 
         self.btn_durdur = ctk.CTkButton(self.sol_frame, text="⏹️ Sistemi Durdur", 
                                         height=40, fg_color="#c0392b", hover_color="#922b21",
                                         command=self.sistemi_durdur)
-        self.btn_durdur.grid(row=3, column=0, padx=20, pady=10)
+        self.btn_durdur.grid(row=7, column=0, padx=20, pady=(30, 10))
 
         self.btn_rapor = ctk.CTkButton(self.sol_frame, text="📊 Kayıtlar ve Raporlar", 
-                                        height=40, fg_color="#27ae60", hover_color="#2ecc71",
-                                        command=self.rapor_penceresi_ac)
-        self.btn_rapor.grid(row=4, column=0, padx=20, pady=30)
+                                       height=40, fg_color="#27ae60", hover_color="#2ecc71",
+                                       command=self.rapor_penceresi_ac)
+        self.btn_rapor.grid(row=8, column=0, padx=20, pady=10)
 
     def ana_ekran_olustur(self):
         self.ana_frame = ctk.CTkFrame(self, corner_radius=10)
@@ -217,27 +233,35 @@ class ISGArayuz(ctk.CTk):
             self.lbl_durum_deger.configure(text="AKTİF (OFİS)")
             self.log_yaz(">>> Mod Değiştirildi: Ofis Modu")
 
-    def fabrika_modunu_baslat(self):
+    def fabrika_modunu_baslat(self, senaryo="TASIMA", video_adi="test_video.mp4"):
+        self.fabrika_motoru.aktif_senaryo = senaryo
+        
         if self.cap is None:
-            self.log_yaz(">>> Fabrika Modu Yapay Zeka Motoru Aktifleştirildi.")
+            self.log_yaz(f">>> Fabrika Modu ({senaryo}) Aktiflestirildi.")
             self.aktif_mod = "fabrika"
-            self.cap = cv2.VideoCapture("test_video.mp4", cv2.CAP_DSHOW) 
-            if not self.cap.isOpened():
-                self.cap = cv2.VideoCapture("test_video.mp4")
             
+            self.cap = cv2.VideoCapture(video_adi, cv2.CAP_DSHOW) 
+            if not self.cap.isOpened():
+                self.cap = cv2.VideoCapture(video_adi)
+                
             self.baslangic_zamani = time.time()
             self.eksen.set_ylim(0, 90) 
             self.esik_cizgisi.set_ydata([45, 45]) 
-            self.eksen.set_title("Canlı Postür Açısı (Derece)", color='#ffffff', pad=10, fontdict={'weight':'bold'})
+            self.eksen.set_title("Canli Postur Acisi (Derece)", color='#ffffff', pad=10, fontdict={'weight':'bold'})
             self.canvas.draw()
-            self.lbl_durum_deger.configure(text="AKTİF (FABRİKA)")
-            self.kart_durum.configure(fg_color="#27AE60") # Canlı yeşil renk
+            self.lbl_durum_deger.configure(text=f"AKTIF ({senaryo})")
+            self.kart_durum.configure(fg_color="#27AE60") 
             
             self.video_guncelle()
         else:
             self.aktif_mod = "fabrika"
-            self.lbl_durum_deger.configure(text="AKTİF (FABRİKA)")
-            self.log_yaz(">>> Mod Değiştirildi: Fabrika Modu")
+            self.lbl_durum_deger.configure(text=f"AKTIF ({senaryo})")
+            self.log_yaz(f">>> Mod Degistirildi: Fabrika Modu - {senaryo}")
+            
+            self.cap.release()
+            self.cap = cv2.VideoCapture(video_adi, cv2.CAP_DSHOW)
+            if not self.cap.isOpened():
+                self.cap = cv2.VideoCapture(video_adi)
 
     def sistemi_durdur(self):
         self.log_yaz("Sistem durduruldu. Beklemede.")
@@ -329,10 +353,9 @@ class ISGArayuz(ctk.CTk):
                         
                         sinir_deger = 130 if self.aktif_mod == "ofis" else 45
                         if guncel_deger > sinir_deger:
-                            if self.aktif_mod == "ofis" and hasattr(self.ofis_motoru, 'ses_asistani'):
-                                pass # Sesli uyarı motor içinde tetikleniyor zaten, burada sadece çizgi eşiği kontrol ediyoruz
-                            elif self.aktif_mod == "fabrika" and hasattr(self.fabrika_motoru, 'ses_sistemi'):
-                                pass
+                            if not self.ses_motoru.mesgul:
+                                temiz_metin = ihlal.split('!')[0] 
+                                self.ses_motoru.uyar(f"Dikkat, {temiz_metin}")
                         
                         if ihlal != self.aktif_uyari:
                             self.toplam_ihlal_sayisi += 1

@@ -29,7 +29,8 @@ class FabrikaModuHatti:
     DIZ_FLEKSIYON_ORTA_ESIGI = 30
     DIZ_FLEKSIYON_YUKSEK_ESIGI = 60
 
-    def __init__(self, kirpma_piksel=(370, 1224, 171, 611), goster_genislik=520):
+    def __init__(self, kirpma_piksel=(), goster_genislik=520):  # test_video2 için kirpma_piksel=(370, 1224, 171, 611)
+        # test_video3 için kirpma_piksel=()
         self.tahminci = PozTahminci()
 
         self.reba_hesaplayici = REBASkorlayici()
@@ -48,6 +49,8 @@ class FabrikaModuHatti:
         self.son_kayit_zamani_uzanma = 0
         self.son_kayit_zamani_govde = 0
         self.kayit_cooldown_saniye = 3.0
+
+        self.aktif_senaryo = "YUKSEKTE_CALISMA"
 
         self._son_tasima_sonucu = {
             "tekrar_sayisi": 0, "durum": "BEKLIYOR", "tasima_devam_ediyor": False,
@@ -99,11 +102,23 @@ class FabrikaModuHatti:
         kare = self._guvenli_kirp(kare)
         yukseklik, genislik, _ = kare.shape
 
-        kare, insan_var = self.kkd.kontrol_et(kare)
+        kare, insan_var, kemer_var = self.kkd.kontrol_et(kare)
 
         if not insan_var:
             ui_verileri["uyari"] = "İnsan Tespit Edilemedi"
             return kare, None, ui_verileri
+            
+        # KEMER İHLALİ KONTROLÜ VE SESLİ UYARI
+        if not kemer_var:
+            yakalanan_ihlaller.append("Emniyet Kemeri Takılmadı!")
+            
+            simdiki_zaman = cv2.getTickCount()
+            if not hasattr(self, 'son_kemer_uyari'): 
+                self.son_kemer_uyari = 0
+                
+            if (simdiki_zaman - self.son_kemer_uyari) / cv2.getTickFrequency() > self.kayit_cooldown_saniye:
+                self.kaydedici.kaydet(mod="FABRİKA", bolge="Gövde", risk_seviyesi="YUKSEK_RISK", aci_degeri=0, skor=5, kare=kare)
+                self.son_kemer_uyari = simdiki_zaman
 
         sonuclar = self.tahminci.poz_bul(kare)
         kare = self.tahminci.cizim_yap(kare)
@@ -222,10 +237,16 @@ class FabrikaModuHatti:
 
             if bel_acisi_ham is not None:
                 diz_ortalama_ham = (sum(diz_acilari_ham) / len(diz_acilari_ham)) if diz_acilari_ham else None
-                tasima_sonucu = self.tasima_takipcisi.analiz_et(bel_acisi_ham, diz_ortalama_ham)
+                
+                # Sadece TASIMA senaryosu aktifse taşıma analizi yap
+                if hasattr(self, 'aktif_senaryo') and self.aktif_senaryo == "TASIMA":
+                    tasima_sonucu = self.tasima_takipcisi.analiz_et(bel_acisi_ham, diz_ortalama_ham)
+                else:
+                    tasima_sonucu = {"tekrar_sayisi": 0, "son_teknik": None, "ortalama_sure": 0.0}
+                    
                 self._son_tasima_sonucu = tasima_sonucu
                 
-                ui_verileri["detay"] = f"Bel Açısı: {int(bel_acisi_ham)}°" # Arayüz kartı için detayı paketledik
+                ui_verileri["detay"] = f"Bel: {int(bel_acisi_ham)}° | Diz: {int(diz_ortalama_ham) if diz_ortalama_ham else '-'}°"
             else:
                 tasima_sonucu = self._son_tasima_sonucu
 
@@ -260,7 +281,6 @@ class FabrikaModuHatti:
                             mod="OPERATOR", bolge="Kol_Uzanma", risk_seviyesi=uzanma_risk_durumu,
                             aci_degeri=dirsek_acisi, skor=3, kare=kare,
                         )
-                        self.ses_sistemi.uyar("Lütfen kollarınızı aşırı uzatmayın.") 
                         self.son_kayit_zamani_uzanma = simdiki_zaman
                         yakalanan_ihlaller.append("Aşırı Uzanma!")
 
@@ -283,7 +303,6 @@ class FabrikaModuHatti:
                                 mod="OPERATOR", bolge="Govde_Donus", risk_seviyesi=donus_risk_durumu,
                                 aci_degeri=donus_orani, skor=4, kare=kare,
                             )
-                            self.ses_sistemi.uyar("Tehlikeli gövde dönüşü tespit edildi.") 
                             self.son_kayit_zamani_govde = simdiki_zaman
                             yakalanan_ihlaller.append("Tehlikeli Gövde Dönüşü!")
         else:
@@ -296,14 +315,38 @@ class FabrikaModuHatti:
             **rula_skorlar, kas_kullanimi_a=1, guc_yuku_a=0, kas_kullanimi_b=0, guc_yuku_b=0
         )
 
-        # --- YENİ: ARAYÜZ KARTLARI İÇİN VERİLERİ PAKETLİYORUZ ---
         ui_verileri["skor"] = f"REBA: {reba_sonuc['nihai_skor']} | RULA: {rula_sonuc['nihai_skor']}"
-        ui_verileri["tasima"] = f"{tasima_sonucu.get('tekrar_sayisi', 0)} Kez | {tasima_sonucu.get('ortalama_sure', 0.0):.1f}s"
+        
+        teknik = tasima_sonucu.get("son_teknik")
+        if teknik and self.aktif_senaryo == "TASIMA":
+            if "SQUAT" in teknik:
+                tasima_metni = "DOĞRU (Squat) ✅"
+            else:
+                tasima_metni = "HATALI (Belden) ❌"
+                yakalanan_ihlaller.append("Tehlikeli Yük Kaldırma!")
+                
+                simdiki_zaman = cv2.getTickCount()
+                if (simdiki_zaman - self.son_kayit_zamani_govde) / cv2.getTickFrequency() > self.kayit_cooldown_saniye:
+                    self.kaydedici.kaydet(mod="FABRİKA", bolge="Bel_Tasima", risk_seviyesi="YUKSEK_RISK", aci_degeri=0, skor=5, kare=kare)
+                    self.son_kayit_zamani_govde = simdiki_zaman
+        else:
+            if self.aktif_senaryo != "TASIMA":
+                tasima_metni = "Analiz Kapalı"
+            else:
+                tasima_metni = f"{tasima_sonucu.get('ortalama_sure', 0.0):.1f}s"
+
+        ui_verileri["tasima"] = f"{tasima_sonucu.get('tekrar_sayisi', 0)} Kez | {tasima_metni}"
         
         if yakalanan_ihlaller:
             ui_verileri["uyari"] = " | ".join(yakalanan_ihlaller)
         else:
-            ui_verileri["uyari"] = "GÜVENLİ"
+            ui_verileri["uyari"] = "GÜVENLİ" 
+        if self.aktif_senaryo == "YUKSEKTE_CALISMA":
+            # Yüksekte çalışırken uzanmak/eğilmek doğaldır, sadece kemer ihlallerini dikkate al
+            yakalanan_ihlaller = [i for i in yakalanan_ihlaller if "Kemer" in i]
+        elif self.aktif_senaryo == "TASIMA":
+            # Yerde taşıma yaparken kemer aranmaz, sadece postür hatalarını dikkate al
+            yakalanan_ihlaller = [i for i in yakalanan_ihlaller if "Kemer" not in i]
 
         ihlal_metni = " | ".join(yakalanan_ihlaller) if yakalanan_ihlaller else None
         
