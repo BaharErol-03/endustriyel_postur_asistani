@@ -7,9 +7,6 @@ from gtts import gTTS
 import pygame
 from servisler.veri_kaydedici import VeriKaydedici
 
-# ==========================================
-# SESLİ UYARI MOTORU (Asenkron Çalışır)
-# ==========================================
 class SesliUyari:
     def __init__(self):
         self.mesgul = False
@@ -39,9 +36,6 @@ class SesliUyari:
             t = threading.Thread(target=self._konus, args=(metin,))
             t.start()
 
-# ==========================================
-# GELİŞMİŞ OFİS MOTORU (Kamburluk + Yakınlık)
-# ==========================================
 class OfisModuHatti:
     def __init__(self, video_kaynagi="test_video1.mp4", kirpma_piksel=(370, 1224, 171, 611)):
         self.video_kaynagi = video_kaynagi
@@ -54,7 +48,6 @@ class OfisModuHatti:
         self.pose = self.mp_pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5)
         self.mp_cizim = mp.solutions.drawing_utils
         
-        # Zamanlayıcılar (Spam engellemek için)
         self.son_kambur_uyari = 0
         self.son_yakinlik_uyari = 0
         
@@ -82,7 +75,6 @@ class OfisModuHatti:
         
         ihlal_durumu = None 
         
-        # Arayüze gidecek verileri tutacağımız temiz bir paket (Sözlük) oluşturuyoruz
         ui_verileri = {
             "skor": "-",
             "aci": "-",
@@ -96,7 +88,6 @@ class OfisModuHatti:
             koordinatlar = sonuclar.pose_landmarks.landmark
             h, w, _ = islem_karesi.shape 
             
-            # --- KAMBURLUK HESAPLAMASI ---
             sag_kulak = [koordinatlar[8].x * w, koordinatlar[8].y * h]
             sag_omuz = [koordinatlar[12].x * w, koordinatlar[12].y * h]
             sag_kalca = [koordinatlar[24].x * w, koordinatlar[24].y * h]
@@ -104,14 +95,11 @@ class OfisModuHatti:
             vucut_acisi = self.aci_hesapla(sag_kulak, sag_omuz, sag_kalca)
             ui_verileri["aci"] = int(vucut_acisi) # Açıyı pakete ekle
             
-            # --- YAKINLIK HESAPLAMASI ---
             sol_kulak = [koordinatlar[7].x * w, koordinatlar[7].y * h]
             yuz_genisligi = math.hypot(sol_kulak[0] - sag_kulak[0], sol_kulak[1] - sag_kulak[1])
             ui_verileri["mesafe"] = int(yuz_genisligi) # Mesafeyi pakete ekle
             
             su_an = cv2.getTickCount()
-            
-            # 1. KONTROL: KAMBURLUK İHLALİ
             if vucut_acisi < 140:
                 ui_verileri["uyari"] = "DİKKAT! Kambur Duruş" # Kırmızı kart için metin
                 ui_verileri["skor"] = "RULA: 5"             # Turuncu kart için skor
@@ -125,7 +113,6 @@ class OfisModuHatti:
                     self.son_kambur_uyari = su_an
                     ihlal_durumu = f"Kambur Duruş! (Açı: {int(vucut_acisi)})"
 
-            # 2. KONTROL: EKRANA YAKINLIK İHLALİ
             elif yuz_genisligi > 150: 
                 ui_verileri["uyari"] = "DİKKAT! Ekrana Fazla Yaklaşma" # Kırmızı kart için metin
                 ui_verileri["skor"] = "RULA: 3"                        # Turuncu kart için skor
@@ -142,5 +129,4 @@ class OfisModuHatti:
         if y2 <= orijinal_h and x2 <= orijinal_w:
             kare[y1:y2, x1:x2] = islem_karesi
             
-        # Artık 3 parça veri döndürüyoruz: Görüntü, İhlal Logu ve Arayüz Veri Paketi
         return kare, ihlal_durumu, ui_verileri

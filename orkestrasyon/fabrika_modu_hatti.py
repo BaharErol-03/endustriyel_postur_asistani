@@ -89,7 +89,6 @@ class FabrikaModuHatti:
     def kare_isle(self, kare):
         yakalanan_ihlaller = []
 
-        # --- YENİ: Arayüze gidecek verileri tutacağımız temiz paket (Sözlük) ---
         ui_verileri = {
             "skor": "- / -",
             "tasima": "0 | 0.0s",
@@ -103,7 +102,6 @@ class FabrikaModuHatti:
         kare, insan_var = self.kkd.kontrol_et(kare)
 
         if not insan_var:
-            # GÖRSEL TEMİZLİK: self._bos_kare_bilgisi_ciz komutunu sildik
             ui_verileri["uyari"] = "İnsan Tespit Edilemedi"
             return kare, None, ui_verileri
 
@@ -210,9 +208,6 @@ class FabrikaModuHatti:
                     else:
                         continue  
 
-                # GÖRSEL TEMİZLİK: BindirmeCizici.aci_metni_ciz satırlarını tamamen sildik. 
-                # Eklemlere artık açı metni basılmayacak.
-
             if govde_bukulme_var:
                 reba_skorlar["govde"] = min(reba_skorlar["govde"] + 1, 6)
 
@@ -310,9 +305,6 @@ class FabrikaModuHatti:
         else:
             ui_verileri["uyari"] = "GÜVENLİ"
 
-        # GÖRSEL TEMİZLİK: Ekranın sol ve sağ üst köşelerine BindirmeCizici ile REBA/RULA metinleri, taşıma sayaçları ve kırmızı uyarıları basan yaklaşık 25 satırlık bloğu tamamen sildik.
-
         ihlal_metni = " | ".join(yakalanan_ihlaller) if yakalanan_ihlaller else None
         
-        # Ofis motorunda yaptığımız gibi burada da ui_verileri sözlüğünü 3. parametre olarak gönderiyoruz
         return kare, ihlal_metni, ui_verileri

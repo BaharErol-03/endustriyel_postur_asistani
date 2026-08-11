@@ -68,7 +68,6 @@ class ISGArayuz(ctk.CTk):
         self.ana_frame = ctk.CTkFrame(self, corner_radius=10)
         self.ana_frame.grid(row=0, column=1, padx=20, pady=20, sticky="nsew")
 
-        # Satır/Sütun ağırlıkları
         self.ana_frame.grid_rowconfigure(0, weight=0) 
         self.ana_frame.grid_rowconfigure(1, weight=3) # Kamera ve Grafiğin olduğu üst kısım
         self.ana_frame.grid_rowconfigure(2, weight=0) # 2x2 Kartların geleceği alt kısım
@@ -103,13 +102,11 @@ class ISGArayuz(ctk.CTk):
         self.lbl_durum_deger.pack(pady=(0, 10))
 
         # 2. BÖLÜM: KAMERA
-        # YENİ: rowspan=2 diyerek kameranın hem grafik hem de kartlar hizası boyunca uzamasını sağladık
         self.kamera_label = ctk.CTkLabel(self.ana_frame, text="Kamera Akışı Bekleniyor...", 
                                          font=ctk.CTkFont(size=18), bg_color="#2c3e50", corner_radius=10)
         self.kamera_label.grid(row=1, column=0, rowspan=2, padx=10, pady=10, sticky="nsew")
 
         # 3. BÖLÜM: GRAFİK
-        # YENİ: Sadece column=1'de duruyor.
         self.grafik_frame = ctk.CTkFrame(self.ana_frame, corner_radius=10)
         self.grafik_frame.grid(row=1, column=1, padx=10, pady=(10, 5), sticky="nsew")
 
@@ -142,18 +139,16 @@ class ISGArayuz(ctk.CTk):
         self.canvas.draw()
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
 
-        # 4. BÖLÜM: 2x2 ALT DETAY KARTLARI (GRAFİĞİN ALTINDA)
+        # 4. BÖLÜM: 2x2 ALT DETAY KARTLARI
         self.anlik_veri_frame = ctk.CTkFrame(self.ana_frame, fg_color="transparent")
-        # YENİ: column=1 diyerek grafiğin tam altına yerleştirdik
         self.anlik_veri_frame.grid(row=2, column=1, padx=10, pady=(5, 10), sticky="ew")
         
-        # Sadece 2 sütun (0 ve 1) tanımlıyoruz, 4 kartı 2 satıra böleceğiz
         self.anlik_veri_frame.grid_columnconfigure((0, 1), weight=1) 
         self.anlik_veri_frame.grid_rowconfigure((0, 1), weight=1) 
 
         kart_yukseklik = 65
 
-        # 1. KART: REBA/RULA (Sol Üst)
+        # 1. KART: REBA/RULA
         self.kart_skor = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=8, fg_color="#D35400", height=kart_yukseklik) 
         self.kart_skor.grid(row=0, column=0, padx=(0, 5), pady=(0, 5), sticky="ew")
         self.kart_skor.pack_propagate(False) 
@@ -162,7 +157,7 @@ class ISGArayuz(ctk.CTk):
         self.lbl_skor_deger = ctk.CTkLabel(self.kart_skor, text="- / -", font=ctk.CTkFont(size=15, weight="bold"))
         self.lbl_skor_deger.pack(pady=(0, 5))
 
-        # 2. KART: Taşıma (Sağ Üst)
+        # 2. KART: Taşıma
         self.kart_tasima = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=8, fg_color="#2980B9", height=kart_yukseklik) 
         self.kart_tasima.grid(row=0, column=1, padx=(5, 0), pady=(0, 5), sticky="ew")
         self.kart_tasima.pack_propagate(False)
@@ -171,7 +166,7 @@ class ISGArayuz(ctk.CTk):
         self.lbl_tasima_deger = ctk.CTkLabel(self.kart_tasima, text="0s | %0", font=ctk.CTkFont(size=15, weight="bold"))
         self.lbl_tasima_deger.pack(pady=(0, 5))
 
-        # 3. KART: Açı/Mesafe (Sol Alt)
+        # 3. KART: Açı/Mesafe
         self.kart_detay = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=8, fg_color="#8E44AD", height=kart_yukseklik) 
         self.kart_detay.grid(row=1, column=0, padx=(0, 5), pady=(5, 0), sticky="ew")
         self.kart_detay.pack_propagate(False)
@@ -180,7 +175,7 @@ class ISGArayuz(ctk.CTk):
         self.lbl_detay_deger = ctk.CTkLabel(self.kart_detay, text="- / -", font=ctk.CTkFont(size=13, weight="bold")) 
         self.lbl_detay_deger.pack(pady=(0, 5))
 
-        # 4. KART: Uyarı (Sağ Alt)
+        # 4. KART: Uyarı
         self.kart_uyari = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=8, fg_color="#C0392B", height=kart_yukseklik) 
         self.kart_uyari.grid(row=1, column=1, padx=(5, 0), pady=(5, 0), sticky="ew")
         self.kart_uyari.pack_propagate(False)
@@ -208,9 +203,7 @@ class ISGArayuz(ctk.CTk):
             if not self.cap.isOpened():
                 self.cap = cv2.VideoCapture("test_video1.mp4")
             
-            # --- YENİ: Kartları Güncelle ---
             self.baslangic_zamani = time.time()
-            # Ofis moduna özel grafik kalibrasyonu (Eksen: 220, Eşik: 130)
             self.eksen.set_ylim(0, 220) 
             self.esik_cizgisi.set_ydata([130, 130]) 
             self.eksen.set_title("Kambur Açısı ve Mesafe İhlali", color='#ffffff', pad=10, fontdict={'weight':'bold'})
@@ -232,9 +225,7 @@ class ISGArayuz(ctk.CTk):
             if not self.cap.isOpened():
                 self.cap = cv2.VideoCapture("test_video.mp4")
             
-            # --- YENİ: Kartları Güncelle ---
             self.baslangic_zamani = time.time()
-            # Fabrika moduna özel grafik kalibrasyonu (Eksen: 90, Eşik: 45)
             self.eksen.set_ylim(0, 90) 
             self.esik_cizgisi.set_ydata([45, 45]) 
             self.eksen.set_title("Canlı Postür Açısı (Derece)", color='#ffffff', pad=10, fontdict={'weight':'bold'})
@@ -266,7 +257,6 @@ class ISGArayuz(ctk.CTk):
         self.lbl_durum_deger.configure(text="BEKLEMEDE")
         self.kart_durum.configure(fg_color="#1E8449") 
         
-        # --- YENİ: Grafiği Tamamen Sıfırlama ---
         if hasattr(self, 'risk_verisi'):
             self.risk_verisi = [10] * self.veri_uzunlugu
             self.cizgi.set_ydata(self.risk_verisi)
@@ -277,19 +267,14 @@ class ISGArayuz(ctk.CTk):
         yukseklik, genislik = kare.shape[:2]
         parlama_katmani = kare.copy()
         
-        # 1. DİNAMİK KALINLIK: Görüntünün boyutuna göre her zaman %3 oranında ince şerit
         x_kalinlik = max(5, int(genislik * 0.03)) 
         y_kalinlik = max(5, int(yukseklik * 0.03))
         
-        # Çerçeveleri çiziyoruz
         cv2.rectangle(parlama_katmani, (0, 0), (genislik, y_kalinlik), (0, 0, 255), -1)
         cv2.rectangle(parlama_katmani, (0, yukseklik - y_kalinlik), (genislik, yukseklik), (0, 0, 255), -1)
         cv2.rectangle(parlama_katmani, (0, 0), (x_kalinlik, yukseklik), (0, 0, 255), -1)
         cv2.rectangle(parlama_katmani, (genislik - x_kalinlik, 0), (genislik, yukseklik), (0, 0, 255), -1)
         
-        # 2. CANLI KIRMIZI EFEKTİ: 
-        # Orijinal görüntüyü %20, Kırmızı katmanı %80 baskın yapıyoruz. 
-        # (Orta kısımlar 0.2 + 0.8 = 1.0 ile tamamen orijinal kalır, kenarlar capcanlı kırmızı olur)
         sonuc_karesi = cv2.addWeighted(kare, 0.2, parlama_katmani, 0.8, 0)
         
         return sonuc_karesi
@@ -342,15 +327,12 @@ class ISGArayuz(ctk.CTk):
                         guncel_deger += (hedef_deger - guncel_deger) * 0.5 
                         self.cizgi.set_color('#e74c3c') 
                         
-                        # --- YENİ: EŞİK KONTROLÜ VE SESLİ UYARI TETİKLEMESİ ---
                         sinir_deger = 130 if self.aktif_mod == "ofis" else 45
                         if guncel_deger > sinir_deger:
                             if self.aktif_mod == "ofis" and hasattr(self.ofis_motoru, 'ses_asistani'):
-                                # Ofis motorundaki ses nesnesini tetikle (Cooldown koruması zaten motor içinde var)
                                 pass # Sesli uyarı motor içinde tetikleniyor zaten, burada sadece çizgi eşiği kontrol ediyoruz
                             elif self.aktif_mod == "fabrika" and hasattr(self.fabrika_motoru, 'ses_sistemi'):
                                 pass
-                        # ----------------------------------------------------
                         
                         if ihlal != self.aktif_uyari:
                             self.toplam_ihlal_sayisi += 1
@@ -397,7 +379,6 @@ class ISGArayuz(ctk.CTk):
 
         self.rapor_penceresi = ctk.CTkToplevel(self)
         
-        # Aktif moda göre pencere başlığını güncelliyoruz
         if self.aktif_mod == "ofis":
             baslik_metni = "Geçmiş İhlal Kayıtları - SADECE OFİS"
         elif self.aktif_mod == "fabrika":
@@ -439,10 +420,9 @@ class ISGArayuz(ctk.CTk):
                     if len(satir) < 4: continue 
                     
                     zaman = satir[0]
-                    kayit_modu = satir[1] # CSV'deki mod: "Ofis" veya "Fabrika"
+                    kayit_modu = satir[1] 
                     tehlike = satir[2] 
                     
-                    # FİLTRELEME: Eğer aktif mod ile kayıt modu uyuşmuyorsa, bu satırı atla!
                     if self.aktif_mod == "ofis" and kayit_modu != "Ofis":
                         continue
                     if self.aktif_mod == "fabrika" and kayit_modu != "Fabrika":
