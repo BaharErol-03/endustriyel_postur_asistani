@@ -13,6 +13,7 @@ from orkestrasyon.fabrika_modu_hatti import FabrikaModuHatti
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 from orkestrasyon.sesli_uyari import SesliUyari
+from ultralytics import YOLO
 
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
@@ -47,6 +48,9 @@ class ISGArayuz(ctk.CTk):
         
         self.sol_menu_olustur()
         self.ana_ekran_olustur()
+
+        self.log_yaz(">>> YOLOv8 Yapay Zeka Modeli Yükleniyor, lütfen bekleyin...")
+        self.yolo_model = YOLO("yolov8s.pt")
 
         self.secim_baslangic = None
         self.ilk_kare_orjinal = None
@@ -267,7 +271,7 @@ class ISGArayuz(ctk.CTk):
             
         elif senaryo == "YUKSEKTE_CALISMA":
             self.lbl_skor_baslik.configure(text="Güvenlik Skoru")
-            self.lbl_tasima_baslik.configure(text="Donanım / Kemer")
+            self.lbl_tasima_baslik.configure(text="Donanım (Kemer/Baret)")
             self.lbl_detay_baslik.configure(text="Risk / Pozisyon")
             self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
         
@@ -459,9 +463,107 @@ class ISGArayuz(ctk.CTk):
         
         return sonuc_karesi
 
+    def kkd_analizi_yap(self, kare):
+        sonuclar = self.yolo_model(kare, classes=[0], verbose=False) 
+        kkd_uyari = "GÜVENLİ"
+        
+        for kutu in sonuclar[0].boxes:
+            x1, y1, x2, y2 = map(int, kutu.xyxy[0])
+            w, h = x2 - x1, y2 - y1
+            
+            if w < 10 or h < 10:
+                continue
+            
+            # BARET KONTROLÜ
+            bas_y2 = y1 + int(h * 0.2)
+            bas_bolgesi = kare[y1:bas_y2, x1:x2]
+            
+            baret_var = False
+            if bas_bolgesi.size > 0:
+                hsv_bas = cv2.cvtColor(bas_bolgesi, cv2.COLOR_BGR2HSV)
+                maske_sari = cv2.inRange(hsv_bas, np.array([15, 50, 50]), np.array([35, 255, 255]))
+                maske_beyaz = cv2.inRange(hsv_bas, np.array([0, 0, 200]), np.array([180, 30, 255]))
+                baret_maske = cv2.bitwise_or(maske_sari, maske_beyaz)
+                if cv2.countNonZero(baret_maske) > (bas_bolgesi.shape[0] * bas_bolgesi.shape[1] * 0.05): 
+                    baret_var = True
+                    
+            # YELEK KONTROLÜ 
+            govde_y1 = y1 + int(h * 0.2)
+            govde_y2 = y1 + int(h * 0.6)
+            govde_bolgesi = kare[govde_y1:govde_y2, x1:x2]
+            
+            yelek_var = False
+            if govde_bolgesi.size > 0:
+                hsv_govde = cv2.cvtColor(govde_bolgesi, cv2.COLOR_BGR2HSV)
+                maske_yelek = cv2.inRange(hsv_govde, np.array([10, 100, 100]), np.array([45, 255, 255]))
+                if cv2.countNonZero(maske_yelek) > (govde_bolgesi.shape[0] * govde_bolgesi.shape[1] * 0.1):
+                    yelek_var = True
+            
+            if baret_var and yelek_var:
+                cv2.putText(kare, "Baret/Yelek: TAM", (x1, y1 - 35), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+            else:
+                eksikler = []
+                if not baret_var: eksikler.append("Baret")
+                if not yelek_var: eksikler.append("Yelek")
+                uyari_metni = "KKD Eksik: " + ", ".join(eksikler)
+                
+                cv2.putText(kare, uyari_metni, (x1, y1 - 35), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+                kkd_uyari = "KKD EKSİK!"
+                
+        return kare, kkd_uyari
+
+    def carpisma_kontrolu_yap(self, kare, forklift_bbox):
+        # 1. Forkliftin alt-merkez noktasını bul
+        fx, fy, fw, fh = [int(v) for v in forklift_bbox]
+        forklift_alt_merkez = np.array([[[fx + fw / 2.0, fy + fh]]], dtype=np.float32)
+        
+        # Forkliftin zemin noktasını kuş bakışı matrisine çevir
+        forklift_kusbakisi = cv2.perspectiveTransform(forklift_alt_merkez, self.matris)
+        fkx, fky = forklift_kusbakisi[0][0][0], forklift_kusbakisi[0][0][1]
+        
+        # 2. YOLO ile yayaları tespit et
+        sonuclar = self.yolo_model(kare, classes=[0], verbose=False)
+        carpisma_riski = False
+        
+        # Tehlike sınırı: Gerçek dünyada 2.5 Metre
+        tehlike_siniri_metre = 2.5 
+        
+        for kutu in sonuclar[0].boxes:
+            hx1, hy1, hx2, hy2 = map(int, kutu.xyxy[0])
+            
+            # Yayanın ayak bastığı zemin noktasını al (alt-merkez)
+            insan_alt_merkez = np.array([[[hx1 + (hx2 - hx1) / 2.0, hy2]]], dtype=np.float32)
+            
+            # Yayanın zemin noktasını da kuş bakışı matrisine çevir
+            insan_kusbakisi = cv2.perspectiveTransform(insan_alt_merkez, self.matris)
+            ikx, iky = insan_kusbakisi[0][0][0], insan_kusbakisi[0][0][1]
+            
+            # 3. İki nokta arasındaki GERÇEK piksel mesafesini hesapla
+            kusbakisi_piksel_mesafe = math.sqrt((fkx - ikx)**2 + (fky - iky)**2)
+            
+            # Piksel mesafesini METREYE çevir
+            gercek_mesafe_metre = kusbakisi_piksel_mesafe * self.piksel_metre_orani
+            
+            # Yayayı ekranda sarı kutu ile belli et ve mesafesini yaz
+            cv2.rectangle(kare, (hx1, hy1), (hx2, hy2), (0, 255, 255), 2)
+            cv2.putText(kare, f"Yaya ({gercek_mesafe_metre:.1f}m)", (hx1, hy1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 2)
+            
+            # 4. Yaya forklifte gerçekte çok yakınsa (2.5 metreden azsa) UYARI VER!
+            if gercek_mesafe_metre < tehlike_siniri_metre:
+                carpisma_riski = True
+                
+        return kare, carpisma_riski
+    
     def video_guncelle(self):
         if self.cap is not None and self.cap.isOpened():
             ret, kare = self.cap.read()
+            if not ret:
+                self.sistemi_durdur()
+                return
+                
+            # Sadece Fabrika modundaysak KKD analizi yap
+            if self.aktif_mod == "fabrika":
+                kare, anlik_kkd_uyari = self.kkd_analizi_yap(kare)
             if ret:
                 try:
                     ihlal = None
@@ -508,6 +610,13 @@ class ISGArayuz(ctk.CTk):
                                 
                             cv2.rectangle(kare, (x, y), (x + w, y + h), renk, 2)
                             
+                            kare, yaya_tehlikesi = self.carpisma_kontrolu_yap(kare, yeni_kutu)
+                            if yaya_tehlikesi:
+                                uyari_durumu = "ÇARPIŞMA RİSKİ!"
+                                tasima_durumu = "Yaya Yaklaştı!"
+                                ihlal = "Çarpışma Riski!"
+                                self.log_yaz("⚠️ DİKKAT: Yaya forkliftin çalışma alanına girdi!")
+                            
                             ui_verileri = {
                                 "skor": f"{int(hiz_km_saat)} km/s",
                                 "tasima": tasima_durumu,
@@ -532,19 +641,39 @@ class ISGArayuz(ctk.CTk):
                                 self.lbl_detay_deger.configure(text=ui_verileri.get("detay", "-"))
                                 
                             elif self.fabrika_motoru.aktif_senaryo == "YUKSEKTE_CALISMA":
-                                # Yüksekte çalışma senaryosunda REBA yerine Kemer ve Güvenlik odaklı metrikler ezilir
+                                # 1. Hem motorun kemer uyarısını hem de YOLO'nun baret uyarısını yakala
                                 kemer_sorunu = "Kemer" in uyari_metni
+                                
+                                # Eğer 'anlik_kkd_uyari' değişkeni o an tanımlı değilse hata vermesin diye kontrol
+                                kkd_uyarisi_var_mi = locals().get('anlik_kkd_uyari', "GÜVENLİ")
+                                kkd_sorunu = (kkd_uyarisi_var_mi == "KKD EKSİK!")
                                 
                                 # Motor gereksiz yere bel/diz uyarısı veriyorsa filtrele
                                 if not kemer_sorunu and ("Bel" in uyari_metni or "Diz" in uyari_metni):
                                     uyari_metni = "GÜVENLİ"
                                 
-                                skor = "Kritik" if kemer_sorunu else "Güvenli"
-                                kemer = "TAKILI DEĞİL!" if kemer_sorunu else "Takılı"
-                                risk = "Yüksek Risk" if kemer_sorunu else "Stabil"
+                                # 2. Arayüze yazılacak metinleri belirle
+                                eksikler_listesi = []
+                                if kemer_sorunu: 
+                                    eksikler_listesi.append("Kemer Yok")
+                                if kkd_sorunu: 
+                                    eksikler_listesi.append("Baret/Yelek Yok")
                                 
+                                # Eğer eksik listesi doluysa araya '+' koyarak yazdır, boşsa 'Tümü Takılı' yaz
+                                donanim_metni = " + ".join(eksikler_listesi) if eksikler_listesi else "Tümü Takılı"
+                                
+                                # 3. Risk ve Skor durumlarını birleştir
+                                if kemer_sorunu or kkd_sorunu:
+                                    skor = "Kritik Risk!"
+                                    risk = "Tehlikeli"
+                                    uyari_metni = "DONANIM EKSİKLİĞİ!" # Kırmızı uyarı panelini tetikler
+                                else:
+                                    skor = "Güvenli"
+                                    risk = "Stabil"
+                                
+                                # 4. Kartlara son halini bas
                                 self.lbl_skor_deger.configure(text=skor)
-                                self.lbl_tasima_deger.configure(text=kemer)
+                                self.lbl_tasima_deger.configure(text=donanim_metni)
                                 self.lbl_detay_deger.configure(text=risk)
                                 
                         elif self.aktif_mod == "forklift":
