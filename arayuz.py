@@ -61,43 +61,74 @@ class ISGArayuz(ctk.CTk):
         self.kamera_label.bind("<ButtonRelease-1>", self.fare_birakildi)
 
     def sol_menu_olustur(self):
-        self.sol_frame = ctk.CTkFrame(self, width=250, corner_radius=0)
+        # 1. MENÜ ARKA PLANI: Ana ekrandan bir tık daha koyu yaparak derinlik kattık
+        self.sol_frame = ctk.CTkFrame(self, width=250, corner_radius=0, fg_color="#212121")
         self.sol_frame.grid(row=0, column=0, sticky="nsew")
         self.sol_frame.grid_rowconfigure(9, weight=1) 
 
-        self.baslik_label = ctk.CTkLabel(self.sol_frame, text="İSG Asistanı\nKontrol Paneli", 
-                                         font=ctk.CTkFont(size=20, weight="bold"))
-        self.baslik_label.grid(row=0, column=0, padx=20, pady=(20, 30))
+        # 2. ANA BAŞLIK: Daha sade, temiz ve modern bir font
+        self.baslik_label = ctk.CTkLabel(self.sol_frame, text="İSG ASİSTANI\nKONTROL PANELİ", 
+                                         font=ctk.CTkFont(size=18, weight="bold"), text_color="#E0E0E0")
+        self.baslik_label.grid(row=0, column=0, padx=20, pady=(30, 30))
 
-        self.lbl_fabrika_baslik = ctk.CTkLabel(self.sol_frame, text="🏭 Fabrika Senaryoları", font=ctk.CTkFont(size=14, weight="bold"), text_color="#3498db")
-        self.lbl_fabrika_baslik.grid(row=1, column=0, padx=20, pady=(10, 5))
+        # 3. KATEGORİ BAŞLIKLARI: Ana ekrandaki gibi soluk gri, küçük ve sola dayalı (sticky="w")
+        self.lbl_fabrika_baslik = ctk.CTkLabel(self.sol_frame, text="FABRİKA SENARYOLARI", 
+                                               font=ctk.CTkFont(size=11, weight="bold"), text_color="#888888")
+        self.lbl_fabrika_baslik.grid(row=1, column=0, padx=20, pady=(10, 5), sticky="w")
 
-        self.btn_lojistik = ctk.CTkButton(self.sol_frame, text="📦 Lojistik / Taşıma", height=30, width=180,
-                                          command=lambda: self.fabrika_modunu_baslat("TASIMA", "test_video.mp4"))
+        # *** TASARIM KISAYOLU ***
+        # Bütün butonlara tek tek aynı renkleri yazmamak için bir ayar paketi oluşturduk.
+        # anchor="w" metni butonun ortasına değil, profesyonel panellerdeki gibi sola yaslar.
+        buton_ayarlari = {
+            "height": 38, 
+            "width": 210, 
+            "fg_color": "#2B2B2B",      # Butonun normal rengi
+            "hover_color": "#3A3A3A",   # Fareyle üzerine gelinceki rengi
+            "text_color": "#CCCCCC",    # Yazı rengi
+            "corner_radius": 8,         # Hafif yuvarlatılmış köşeler
+            "anchor": "w"               # Yazıyı sola hizala
+        }
+
+        # 4. FABRİKA BUTONLARI (Ayar paketini **buton_ayarlari ile içine aktarıyoruz)
+        self.btn_lojistik = ctk.CTkButton(self.sol_frame, text="  📦  Lojistik / Taşıma", 
+                                          command=lambda: self.fabrika_modunu_baslat("TASIMA", "test_video.mp4"),
+                                          **buton_ayarlari)
         self.btn_lojistik.grid(row=2, column=0, padx=20, pady=5)
 
-        self.btn_santiye = ctk.CTkButton(self.sol_frame, text="🏗️ Yüksekte Çalışma", height=30, width=180,
-                                         command=lambda: self.fabrika_modunu_baslat("YUKSEKTE_CALISMA", "test_video3.mp4"))
+        self.btn_santiye = ctk.CTkButton(self.sol_frame, text="  🏗️  Yüksekte Çalışma", 
+                                         command=lambda: self.fabrika_modunu_baslat("YUKSEKTE_CALISMA", "test_video3.mp4"),
+                                         **buton_ayarlari)
         self.btn_santiye.grid(row=3, column=0, padx=20, pady=5)
 
-        self.btn_forklift = ctk.CTkButton(self.sol_frame, text="🚜 Forklift Hızı", height=30, width=180,
-                                          command=self.forklift_modunu_baslat)
+        self.btn_forklift = ctk.CTkButton(self.sol_frame, text="  🚜  Forklift Hızı", 
+                                          command=self.forklift_modunu_baslat,
+                                          **buton_ayarlari)
         self.btn_forklift.grid(row=4, column=0, padx=20, pady=5)
 
-        self.lbl_ofis_baslik = ctk.CTkLabel(self.sol_frame, text="🏢 Ofis Senaryoları", font=ctk.CTkFont(size=14, weight="bold"), text_color="#3498db")
-        self.lbl_ofis_baslik.grid(row=5, column=0, padx=20, pady=(25, 5))
+        # 5. OFİS KATEGORİSİ VE BUTONU
+        self.lbl_ofis_baslik = ctk.CTkLabel(self.sol_frame, text="OFİS SENARYOLARI", 
+                                            font=ctk.CTkFont(size=11, weight="bold"), text_color="#888888")
+        self.lbl_ofis_baslik.grid(row=5, column=0, padx=20, pady=(25, 5), sticky="w")
 
-        self.btn_ofis = ctk.CTkButton(self.sol_frame, text="💻 Masabaşı Ergonomi", height=30, width=180,
-                                      command=self.ofis_modunu_baslat)
+        self.btn_ofis = ctk.CTkButton(self.sol_frame, text="  💻  Masabaşı Ergonomi", 
+                                      command=self.ofis_modunu_baslat,
+                                      **buton_ayarlari)
         self.btn_ofis.grid(row=6, column=0, padx=20, pady=5)
 
-        self.btn_durdur = ctk.CTkButton(self.sol_frame, text="⏹️ Sistemi Durdur", 
-                                        height=40, fg_color="#c0392b", hover_color="#922b21",
+        # 6. AKSİYON BUTONLARI (DURDUR VE RAPOR)
+        # Bunlar ana işlemler olduğu için renklerini canlı tuttuk, boyutlarını ve köşe yuvarlaklıklarını artırdık.
+        self.btn_durdur = ctk.CTkButton(self.sol_frame, text="⏹️ SİSTEMİ DURDUR", 
+                                        height=45, width=210, corner_radius=12,
+                                        fg_color="#E74C3C", hover_color="#C0392B", text_color="#FFFFFF",
+                                        font=ctk.CTkFont(weight="bold"),
                                         command=self.sistemi_durdur)
         self.btn_durdur.grid(row=7, column=0, padx=20, pady=(30, 10))
 
-        self.btn_rapor = ctk.CTkButton(self.sol_frame, text="📊 Kayıtlar ve Raporlar", 
-                                       height=40, fg_color="#27ae60", hover_color="#2ecc71",
+        # Spotify tarzı modern bir dokunuş: Yeşil zemin üzerine siyah yazı her zaman daha profesyonel durur.
+        self.btn_rapor = ctk.CTkButton(self.sol_frame, text="📊 KAYITLAR VE RAPORLAR", 
+                                       height=45, width=210, corner_radius=12,
+                                       fg_color="#2ECC71", hover_color="#27AE60", text_color="#1E1E1E",
+                                       font=ctk.CTkFont(weight="bold"),
                                        command=self.rapor_penceresi_ac)
         self.btn_rapor.grid(row=8, column=0, padx=20, pady=10)
 
@@ -117,60 +148,66 @@ class ISGArayuz(ctk.CTk):
         self.kpi_frame.grid(row=0, column=0, columnspan=2, padx=10, pady=(10, 0), sticky="ew")
         self.kpi_frame.grid_columnconfigure((0, 1, 2), weight=1) 
 
-        self.kart_sure = ctk.CTkFrame(self.kpi_frame, corner_radius=8, fg_color="#1F618D")
-        self.kart_sure.grid(row=0, column=0, padx=5, pady=5, sticky="ew")
-        self.lbl_sure_baslik = ctk.CTkLabel(self.kart_sure, text="Aktif İzleme Süresi", font=ctk.CTkFont(size=12, weight="bold"))
-        self.lbl_sure_baslik.pack(pady=(10, 0))
-        self.lbl_sure_deger = ctk.CTkLabel(self.kart_sure, text="00:00:00", font=ctk.CTkFont(size=24, weight="bold"))
-        self.lbl_sure_deger.pack(pady=(0, 10))
+        # KART 1: SÜRE 
+        self.kart_sure = ctk.CTkFrame(self.kpi_frame, corner_radius=12, fg_color="#2B2B2B")
+        self.kart_sure.grid(row=0, column=0, padx=8, pady=5, sticky="ew")
+        self.lbl_sure_baslik = ctk.CTkLabel(self.kart_sure, text="AKTİF İZLEME SÜRESİ", font=ctk.CTkFont(size=11, weight="bold"), text_color="#888888")
+        self.lbl_sure_baslik.pack(pady=(12, 0))
+        self.lbl_sure_deger = ctk.CTkLabel(self.kart_sure, text="00:00:00", font=ctk.CTkFont(size=28, weight="bold"), text_color="#3498DB")
+        self.lbl_sure_deger.pack(pady=(2, 12))
 
-        self.kart_ihlal = ctk.CTkFrame(self.kpi_frame, corner_radius=8, fg_color="#922B21")
-        self.kart_ihlal.grid(row=0, column=1, padx=5, pady=5, sticky="ew")
-        self.lbl_ihlal_baslik = ctk.CTkLabel(self.kart_ihlal, text="Toplam İhlal", font=ctk.CTkFont(size=12, weight="bold"))
-        self.lbl_ihlal_baslik.pack(pady=(10, 0))
-        self.lbl_ihlal_deger = ctk.CTkLabel(self.kart_ihlal, text="0", font=ctk.CTkFont(size=24, weight="bold"))
-        self.lbl_ihlal_deger.pack(pady=(0, 10))
+        # KART 2: İHLAL 
+        self.kart_ihlal = ctk.CTkFrame(self.kpi_frame, corner_radius=12, fg_color="#2B2B2B")
+        self.kart_ihlal.grid(row=0, column=1, padx=8, pady=5, sticky="ew")
+        self.lbl_ihlal_baslik = ctk.CTkLabel(self.kart_ihlal, text="TOPLAM İHLAL", font=ctk.CTkFont(size=11, weight="bold"), text_color="#888888")
+        self.lbl_ihlal_baslik.pack(pady=(12, 0))
+        self.lbl_ihlal_deger = ctk.CTkLabel(self.kart_ihlal, text="0", font=ctk.CTkFont(size=28, weight="bold"), text_color="#E74C3C")
+        self.lbl_ihlal_deger.pack(pady=(2, 12))
 
-        self.kart_durum = ctk.CTkFrame(self.kpi_frame, corner_radius=8, fg_color="#1E8449")
-        self.kart_durum.grid(row=0, column=2, padx=5, pady=5, sticky="ew")
-        self.lbl_durum_baslik = ctk.CTkLabel(self.kart_durum, text="Sistem Durumu", font=ctk.CTkFont(size=12, weight="bold"))
-        self.lbl_durum_baslik.pack(pady=(10, 0))
-        self.lbl_durum_deger = ctk.CTkLabel(self.kart_durum, text="BEKLEMEDE", font=ctk.CTkFont(size=24, weight="bold"))
-        self.lbl_durum_deger.pack(pady=(0, 10))
+        # KART 3: DURUM 
+        self.kart_durum = ctk.CTkFrame(self.kpi_frame, corner_radius=12, fg_color="#2B2B2B")
+        self.kart_durum.grid(row=0, column=2, padx=8, pady=5, sticky="ew")
+        self.lbl_durum_baslik = ctk.CTkLabel(self.kart_durum, text="SİSTEM DURUMU", font=ctk.CTkFont(size=11, weight="bold"), text_color="#888888")
+        self.lbl_durum_baslik.pack(pady=(12, 0))
+        self.lbl_durum_deger = ctk.CTkLabel(self.kart_durum, text="BEKLEMEDE", font=ctk.CTkFont(size=28, weight="bold"), text_color="#2ECC71")
+        self.lbl_durum_deger.pack(pady=(2, 12))
 
         # 2. BÖLÜM: KAMERA
+        # Arka planı koyulaştırdık, yazıyı soluklaştırdık
         self.kamera_label = ctk.CTkLabel(self.ana_frame, text="Kamera Akışı Bekleniyor...", 
-                                         font=ctk.CTkFont(size=18), bg_color="#2c3e50", corner_radius=10)
+                                         font=ctk.CTkFont(size=18, weight="bold"), 
+                                         fg_color="#1E1E1E", text_color="#555555", corner_radius=12)
         self.kamera_label.grid(row=1, column=0, rowspan=2, padx=10, pady=10, sticky="nsew")
 
         # 3. BÖLÜM: GRAFİK
-        self.grafik_frame = ctk.CTkFrame(self.ana_frame, corner_radius=10)
+        # Grafiği koyu temaya tam uyumlu hale getirdik
+        self.grafik_frame = ctk.CTkFrame(self.ana_frame, corner_radius=12, fg_color="#1E1E1E")
         self.grafik_frame.grid(row=1, column=1, padx=10, pady=(10, 5), sticky="nsew")
 
         self.figur = Figure(figsize=(4, 3), dpi=100)
-        self.figur.patch.set_facecolor('#1e1e1e') 
+        self.figur.patch.set_facecolor('#1E1E1E') 
         self.figur.subplots_adjust(left=0.15, right=0.95, top=0.85, bottom=0.15)
         
         self.eksen = self.figur.add_subplot(111)
-        self.eksen.set_facecolor('#1e1e1e')
-        self.eksen.tick_params(colors='#a0a0a0', labelsize=9)
-        self.eksen.spines['bottom'].set_color('#444444')
-        self.eksen.spines['left'].set_color('#444444')
+        self.eksen.set_facecolor('#1E1E1E')
+        self.eksen.tick_params(colors='#888888', labelsize=9)
+        self.eksen.spines['bottom'].set_color('#333333')
+        self.eksen.spines['left'].set_color('#333333')
         self.eksen.spines['top'].set_visible(False)
         self.eksen.spines['right'].set_visible(False)
-        self.eksen.grid(True, color='#333333', linestyle='-', linewidth=0.5)
+        self.eksen.grid(True, color='#2A2A2A', linestyle='--', linewidth=0.5)
 
-        self.eksen.set_title("Canlı Postür Açısı", color='#ffffff', pad=10, fontdict={'weight':'bold'})
+        self.eksen.set_title("CANLI POSTÜR AÇISI", color='#BBBBBB', pad=10, fontdict={'weight':'bold', 'size':11})
         self.eksen.set_ylim(0, 90)
 
         self.veri_uzunlugu = 60
         self.zaman_verisi = list(range(self.veri_uzunlugu))
         self.risk_verisi = [10] * self.veri_uzunlugu 
         
-        self.esik_cizgisi = self.eksen.axhline(y=45, color='#e74c3c', linestyle='--', linewidth=1.5, alpha=0.8, label="Tehlike Eşiği")
-        self.eksen.legend(loc="upper left", facecolor='#1e1e1e', edgecolor='#444444', labelcolor='white', fontsize=8)
+        self.esik_cizgisi = self.eksen.axhline(y=45, color='#E74C3C', linestyle='--', linewidth=1.5, alpha=0.8, label="Tehlike Eşiği")
+        self.eksen.legend(loc="upper left", facecolor='#1E1E1E', edgecolor='#333333', labelcolor='#BBBBBB', fontsize=8)
 
-        self.cizgi, = self.eksen.plot(self.zaman_verisi, self.risk_verisi, color='#3498db', linewidth=2.5)
+        self.cizgi, = self.eksen.plot(self.zaman_verisi, self.risk_verisi, color='#3498DB', linewidth=2.5)
 
         self.canvas = FigureCanvasTkAgg(self.figur, master=self.grafik_frame)
         self.canvas.draw()
@@ -183,46 +220,50 @@ class ISGArayuz(ctk.CTk):
         self.anlik_veri_frame.grid_columnconfigure((0, 1), weight=1) 
         self.anlik_veri_frame.grid_rowconfigure((0, 1), weight=1) 
 
-        kart_yukseklik = 65
+        # Kartlar daha ferah dursun diye yüksekliği biraz artırdık
+        kart_yukseklik = 75 
 
         # 1. KART: REBA/RULA
-        self.kart_skor = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=8, fg_color="#D35400", height=kart_yukseklik) 
+        self.kart_skor = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=12, fg_color="#2B2B2B", height=kart_yukseklik) 
         self.kart_skor.grid(row=0, column=0, padx=(0, 5), pady=(0, 5), sticky="ew")
         self.kart_skor.pack_propagate(False) 
-        self.lbl_skor_baslik = ctk.CTkLabel(self.kart_skor, text="REBA / RULA Skoru", font=ctk.CTkFont(size=12, weight="bold"))
-        self.lbl_skor_baslik.pack(pady=(5, 0))
-        self.lbl_skor_deger = ctk.CTkLabel(self.kart_skor, text="- / -", font=ctk.CTkFont(size=15, weight="bold"))
+        self.lbl_skor_baslik = ctk.CTkLabel(self.kart_skor, text="REBA / RULA SKORU", font=ctk.CTkFont(size=10, weight="bold"), text_color="#888888")
+        self.lbl_skor_baslik.pack(pady=(10, 0))
+        self.lbl_skor_deger = ctk.CTkLabel(self.kart_skor, text="- / -", font=ctk.CTkFont(size=18, weight="bold"), text_color="#F39C12")
         self.lbl_skor_deger.pack(pady=(0, 5))
 
         # 2. KART: Taşıma
-        self.kart_tasima = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=8, fg_color="#2980B9", height=kart_yukseklik) 
+        self.kart_tasima = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=12, fg_color="#2B2B2B", height=kart_yukseklik) 
         self.kart_tasima.grid(row=0, column=1, padx=(5, 0), pady=(0, 5), sticky="ew")
         self.kart_tasima.pack_propagate(False)
-        self.lbl_tasima_baslik = ctk.CTkLabel(self.kart_tasima, text="Taşıma / Tespit", font=ctk.CTkFont(size=12, weight="bold"))
-        self.lbl_tasima_baslik.pack(pady=(5, 0))
-        self.lbl_tasima_deger = ctk.CTkLabel(self.kart_tasima, text="0s | %0", font=ctk.CTkFont(size=15, weight="bold"))
+        self.lbl_tasima_baslik = ctk.CTkLabel(self.kart_tasima, text="TAŞIMA / TESPİT", font=ctk.CTkFont(size=10, weight="bold"), text_color="#888888")
+        self.lbl_tasima_baslik.pack(pady=(10, 0))
+        self.lbl_tasima_deger = ctk.CTkLabel(self.kart_tasima, text="0s | %0", font=ctk.CTkFont(size=18, weight="bold"), text_color="#3498DB")
         self.lbl_tasima_deger.pack(pady=(0, 5))
 
         # 3. KART: Açı/Mesafe
-        self.kart_detay = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=8, fg_color="#8E44AD", height=kart_yukseklik) 
+        self.kart_detay = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=12, fg_color="#2B2B2B", height=kart_yukseklik) 
         self.kart_detay.grid(row=1, column=0, padx=(0, 5), pady=(5, 0), sticky="ew")
         self.kart_detay.pack_propagate(False)
-        self.lbl_detay_baslik = ctk.CTkLabel(self.kart_detay, text="Açı / Mesafe", font=ctk.CTkFont(size=12, weight="bold"))
-        self.lbl_detay_baslik.pack(pady=(5, 0))
-        self.lbl_detay_deger = ctk.CTkLabel(self.kart_detay, text="- / -", font=ctk.CTkFont(size=13, weight="bold")) 
+        self.lbl_detay_baslik = ctk.CTkLabel(self.kart_detay, text="AÇI / MESAFE", font=ctk.CTkFont(size=10, weight="bold"), text_color="#888888")
+        self.lbl_detay_baslik.pack(pady=(10, 0))
+        self.lbl_detay_deger = ctk.CTkLabel(self.kart_detay, text="- / -", font=ctk.CTkFont(size=18, weight="bold"), text_color="#9B59B6") 
         self.lbl_detay_deger.pack(pady=(0, 5))
 
         # 4. KART: Uyarı
-        self.kart_uyari = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=8, fg_color="#C0392B", height=kart_yukseklik) 
+        self.kart_uyari = ctk.CTkFrame(self.anlik_veri_frame, corner_radius=12, fg_color="#2B2B2B", height=kart_yukseklik) 
         self.kart_uyari.grid(row=1, column=1, padx=(5, 0), pady=(5, 0), sticky="ew")
         self.kart_uyari.pack_propagate(False)
-        self.lbl_uyari_baslik = ctk.CTkLabel(self.kart_uyari, text="Kritik Uyarı", font=ctk.CTkFont(size=12, weight="bold"))
-        self.lbl_uyari_baslik.pack(pady=(5, 0))
-        self.lbl_uyari_deger = ctk.CTkLabel(self.kart_uyari, text="GÜVENLİ", font=ctk.CTkFont(size=13, weight="bold")) 
+        self.lbl_uyari_baslik = ctk.CTkLabel(self.kart_uyari, text="KRİTİK UYARI", font=ctk.CTkFont(size=10, weight="bold"), text_color="#888888")
+        self.lbl_uyari_baslik.pack(pady=(10, 0))
+        self.lbl_uyari_deger = ctk.CTkLabel(self.kart_uyari, text="GÜVENLİ", font=ctk.CTkFont(size=18, weight="bold"), text_color="#2ECC71") 
         self.lbl_uyari_deger.pack(pady=(0, 5))
 
         # 5. BÖLÜM: LOG KUTUSU
-        self.log_kutusu = ctk.CTkTextbox(self.ana_frame, font=ctk.CTkFont(size=14))
+        # Etrafına hafif bir çizgi (border) ekleyip koyu temaya uydurduk
+        self.log_kutusu = ctk.CTkTextbox(self.ana_frame, font=ctk.CTkFont(size=13), 
+                                         fg_color="#1E1E1E", text_color="#CCCCCC", 
+                                         border_color="#333333", border_width=1, corner_radius=12)
         self.log_kutusu.grid(row=3, column=0, columnspan=2, padx=10, pady=(0, 10), sticky="nsew")
         self.log_yaz("--- Sistem Hazır. Bir mod seçiniz ---")
 
@@ -233,11 +274,11 @@ class ISGArayuz(ctk.CTk):
         self.log_kutusu.configure(state="disabled")
 
     def ofis_modunu_baslat(self):
-        #OFİS MODU BAŞLIKLARI
-        self.lbl_skor_baslik.configure(text="Ergonomi Skoru")
-        self.lbl_tasima_baslik.configure(text="İhlal / Süre")
-        self.lbl_detay_baslik.configure(text="Kambur Açı / Mesafe")
-        self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
+        # OFİS MODU BAŞLIKLARI (Modern tasarıma uygun şekilde hepsi BÜYÜK HARF)
+        self.lbl_skor_baslik.configure(text="ERGONOMİ SKORU")
+        self.lbl_tasima_baslik.configure(text="İHLAL / SÜRE")
+        self.lbl_detay_baslik.configure(text="KAMBUR AÇI / MESAFE")
+        self.lbl_uyari_baslik.configure(text="KRİTİK UYARI")
 
         if self.cap is None:
             self.log_yaz(">>> Ofis Modu Yapay Zeka Motoru Aktifleştirildi.")
@@ -249,31 +290,40 @@ class ISGArayuz(ctk.CTk):
             self.baslangic_zamani = time.time()
             self.eksen.set_ylim(0, 220) 
             self.esik_cizgisi.set_ydata([130, 130]) 
-            self.eksen.set_title("Kambur Açısı ve Mesafe İhlali", color='#ffffff', pad=10, fontdict={'weight':'bold'})
+            
+            # Grafik başlığını yeni temaya uygun renk (#BBBBBB) ve formatla güncelledik
+            self.eksen.set_title("KAMBUR AÇISI VE MESAFE İHLALİ", color='#BBBBBB', pad=10, fontdict={'weight':'bold', 'size':11})
             self.canvas.draw()
-            self.lbl_durum_deger.configure(text="AKTİF (OFİS)")
-            self.kart_durum.configure(fg_color="#27AE60")
+            
+            # ÖNEMLİ: Kart arka planını yeşil yapmak yerine (koyu temayı bozmamak için)
+            # Sadece "AKTİF (OFİS)" yazısını fosforlu yeşil yapıyoruz. Arka plan sabit kalıyor.
+            self.lbl_durum_deger.configure(text="AKTİF (OFİS)", text_color="#2ECC71")
+            self.kart_durum.configure(fg_color="#2B2B2B") 
             
             self.video_guncelle()
         else:
             self.aktif_mod = "ofis"
-            self.lbl_durum_deger.configure(text="AKTİF (OFİS)")
+            
+            # Aynı kuralı mod değiştirme kısmına da uyguluyoruz
+            self.lbl_durum_deger.configure(text="AKTİF (OFİS)", text_color="#2ECC71")
+            self.kart_durum.configure(fg_color="#2B2B2B")
+            
             self.log_yaz(">>> Mod Değiştirildi: Ofis Modu")
 
     def fabrika_modunu_baslat(self, senaryo="TASIMA", video_adi="test_video.mp4"):
         
-        #FABRİKA SENARYOLARINA GÖRE BAŞLIKLARI AYARLA
+        # FABRİKA SENARYOLARINA GÖRE BAŞLIKLARI AYARLA (Modern tasarıma uygun hepsi BÜYÜK HARF)
         if senaryo == "TASIMA":
-            self.lbl_skor_baslik.configure(text="REBA / RULA Skoru")
-            self.lbl_tasima_baslik.configure(text="Taşıma / Tespit")
-            self.lbl_detay_baslik.configure(text="Bel / Diz Açısı")
-            self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
+            self.lbl_skor_baslik.configure(text="REBA / RULA SKORU")
+            self.lbl_tasima_baslik.configure(text="TAŞIMA / TESPİT")
+            self.lbl_detay_baslik.configure(text="BEL / DİZ AÇISI")
+            self.lbl_uyari_baslik.configure(text="KRİTİK UYARI")
             
         elif senaryo == "YUKSEKTE_CALISMA":
-            self.lbl_skor_baslik.configure(text="Güvenlik Skoru")
-            self.lbl_tasima_baslik.configure(text="Donanım (Kemer/Baret)")
-            self.lbl_detay_baslik.configure(text="Risk / Pozisyon")
-            self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
+            self.lbl_skor_baslik.configure(text="GÜVENLİK SKORU")
+            self.lbl_tasima_baslik.configure(text="DONANIM (KEMER/BARET)")
+            self.lbl_detay_baslik.configure(text="RİSK / POZİSYON")
+            self.lbl_uyari_baslik.configure(text="KRİTİK UYARI")
         
         self.fabrika_motoru.aktif_senaryo = senaryo
         
@@ -288,15 +338,22 @@ class ISGArayuz(ctk.CTk):
             self.baslangic_zamani = time.time()
             self.eksen.set_ylim(0, 90) 
             self.esik_cizgisi.set_ydata([45, 45]) 
-            self.eksen.set_title("Canlı Postür Açısı (Derece)", color='#ffffff', pad=10, fontdict={'weight':'bold'})
+            
+            # Grafik başlığını yeni temaya uygun renk ve formatla güncelledik
+            self.eksen.set_title("CANLI POSTÜR AÇISI (DERECE)", color='#BBBBBB', pad=10, fontdict={'weight':'bold', 'size':11})
             self.canvas.draw()
-            self.lbl_durum_deger.configure(text=f"AKTİF ({senaryo})")
-            self.kart_durum.configure(fg_color="#27AE60") 
+            
+            # Kart arka planı yerine sadece yazıyı yeşil yapıyoruz
+            self.lbl_durum_deger.configure(text=f"AKTİF ({senaryo})", text_color="#2ECC71")
+            self.kart_durum.configure(fg_color="#2B2B2B") 
             
             self.video_guncelle()
         else:
             self.aktif_mod = "fabrika"
-            self.lbl_durum_deger.configure(text=f"AKTİF ({senaryo})")
+            
+            # Aynı kuralı mod değiştirme kısmına da uyguluyoruz
+            self.lbl_durum_deger.configure(text=f"AKTİF ({senaryo})", text_color="#2ECC71")
+            self.kart_durum.configure(fg_color="#2B2B2B")
             self.log_yaz(f">>> Mod Degistirildi: Fabrika Modu - {senaryo}")
             
             self.cap.release()
@@ -350,16 +407,19 @@ class ISGArayuz(ctk.CTk):
         self.toplam_ihlal_sayisi = 0
         self.aktif_uyari = None
         
-        self.lbl_durum_deger.configure(text="SEÇİM BEKLENİYOR")
-        self.kart_durum.configure(fg_color="#F39C12") # Turuncu renk
+        # Kart arka planı yerine sadece yazıyı turuncu (bekleme rengi) yapıyoruz
+        self.lbl_durum_deger.configure(text="SEÇİM BEKLENİYOR", text_color="#F39C12")
+        self.kart_durum.configure(fg_color="#2B2B2B") 
         self.lbl_ihlal_deger.configure(text="0")
         
-        self.lbl_skor_baslik.configure(text="Anlık Hız")
+        # Alt başlıklar da modern tasarıma uygun olarak BÜYÜK HARF
+        self.lbl_skor_baslik.configure(text="ANLIK HIZ")
         self.lbl_skor_deger.configure(text="0 km/s")
-        self.lbl_tasima_baslik.configure(text="Durum")
-        self.lbl_tasima_deger.configure(text="Bekliyor")
-        self.lbl_detay_baslik.configure(text="Hız Sınırı")
+        self.lbl_tasima_baslik.configure(text="DURUM")
+        self.lbl_tasima_deger.configure(text="BEKLİYOR")
+        self.lbl_detay_baslik.configure(text="HIZ SINIRI")
         self.lbl_detay_deger.configure(text="7 km/s")
+
     def fare_basildi(self, event):
         if getattr(self, 'aktif_mod', None) == "forklift_secim":
             self.secim_baslangic = (event.x, event.y)
@@ -404,7 +464,7 @@ class ISGArayuz(ctk.CTk):
                 self.log_yaz(">>> Araç başarıyla seçildi, hız takibi başlıyor...")
                 self.aktif_mod = "forklift"
                 self.lbl_durum_deger.configure(text="AKTİF (FORKLİFT)")
-                self.kart_durum.configure(fg_color="#27AE60")
+                self.kart_durum.configure(fg_color="#2B2B2B")
                 
                 self.secim_baslangic = None
                 self.video_guncelle() # Seçim bitince videoyu oynatmaya başla
@@ -415,21 +475,24 @@ class ISGArayuz(ctk.CTk):
         if self.cap is not None:
             self.cap.release()
             self.cap = None
+            
+        # Kamera yazısı ana ekrandaki orijinal haline dönüyor
         self.kamera_label.configure(image="", text="Kamera Akışı Bekleniyor...")
         
-        # Kartları ve Başlıkları Tamamen Boş Hale Getir
-        self.lbl_skor_baslik.configure(text="Metrik Bekleniyor")
+        # KARTLARI VE BAŞLIKLARI SIFIRLAMA (Modern formata uygun hepsi BÜYÜK HARF)
+        self.lbl_skor_baslik.configure(text="METRİK BEKLENİYOR")
         self.lbl_skor_deger.configure(text="- / -")
         
-        self.lbl_tasima_baslik.configure(text="Durum Bekleniyor")
+        self.lbl_tasima_baslik.configure(text="DURUM BEKLENİYOR")
         self.lbl_tasima_deger.configure(text="-")
         
-        self.lbl_detay_baslik.configure(text="Analiz Bekleniyor")
+        self.lbl_detay_baslik.configure(text="ANALİZ BEKLENİYOR")
         self.lbl_detay_deger.configure(text="-")
         
-        self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
-        self.lbl_uyari_deger.configure(text="BEKLEMEDE")
-        self.kart_uyari.configure(fg_color="#7F8C8D") # Gri renk
+        self.lbl_uyari_baslik.configure(text="KRİTİK UYARI")
+        # Uyarı kartının arka planını koyu gride tutuyoruz, yazıyı da soluk gri yapıyoruz
+        self.lbl_uyari_deger.configure(text="BEKLEMEDE", text_color="#888888")
+        self.kart_uyari.configure(fg_color="#2B2B2B") 
 
         self.baslangic_zamani = None
         self.aktif_uyari = None
@@ -437,14 +500,18 @@ class ISGArayuz(ctk.CTk):
         
         self.lbl_ihlal_deger.configure(text="0")
         self.lbl_sure_deger.configure(text="00:00:00")
-        self.lbl_durum_deger.configure(text="BEKLEMEDE")
-        self.kart_durum.configure(fg_color="#1E8449") 
+        
+        # Durum kartı arka planı koyu gri kalıyor, yazı rengi ana ekrandaki ilk haline (Yeşil) dönüyor
+        self.lbl_durum_deger.configure(text="BEKLEMEDE", text_color="#2ECC71")
+        self.kart_durum.configure(fg_color="#2B2B2B") 
         
         if hasattr(self, 'risk_verisi'):
             self.risk_verisi = [10] * self.veri_uzunlugu
             self.cizgi.set_ydata(self.risk_verisi)
-            self.cizgi.set_color('#3498db')
-            self.eksen.set_title("Veri Bekleniyor", color='#ffffff', pad=10)
+            self.cizgi.set_color('#3498DB')
+            
+            # Grafik başlığını yeni temaya uygun renk ve boyutla (BÜYÜK HARF) sıfırlıyoruz
+            self.eksen.set_title("VERİ BEKLENİYOR", color='#BBBBBB', pad=10, fontdict={'weight':'bold', 'size':11})
             self.canvas.draw()
             
     def kirmizi_parlama_ekle(self, kare):
@@ -641,37 +708,29 @@ class ISGArayuz(ctk.CTk):
                                 self.lbl_detay_deger.configure(text=ui_verileri.get("detay", "-"))
                                 
                             elif self.fabrika_motoru.aktif_senaryo == "YUKSEKTE_CALISMA":
-                                # 1. Hem motorun kemer uyarısını hem de YOLO'nun baret uyarısını yakala
                                 kemer_sorunu = "Kemer" in uyari_metni
-                                
-                                # Eğer 'anlik_kkd_uyari' değişkeni o an tanımlı değilse hata vermesin diye kontrol
                                 kkd_uyarisi_var_mi = locals().get('anlik_kkd_uyari', "GÜVENLİ")
                                 kkd_sorunu = (kkd_uyarisi_var_mi == "KKD EKSİK!")
                                 
-                                # Motor gereksiz yere bel/diz uyarısı veriyorsa filtrele
                                 if not kemer_sorunu and ("Bel" in uyari_metni or "Diz" in uyari_metni):
                                     uyari_metni = "GÜVENLİ"
                                 
-                                # 2. Arayüze yazılacak metinleri belirle
                                 eksikler_listesi = []
                                 if kemer_sorunu: 
                                     eksikler_listesi.append("Kemer Yok")
                                 if kkd_sorunu: 
                                     eksikler_listesi.append("Baret/Yelek Yok")
                                 
-                                # Eğer eksik listesi doluysa araya '+' koyarak yazdır, boşsa 'Tümü Takılı' yaz
                                 donanim_metni = " + ".join(eksikler_listesi) if eksikler_listesi else "Tümü Takılı"
                                 
-                                # 3. Risk ve Skor durumlarını birleştir
                                 if kemer_sorunu or kkd_sorunu:
                                     skor = "Kritik Risk!"
                                     risk = "Tehlikeli"
-                                    uyari_metni = "DONANIM EKSİKLİĞİ!" # Kırmızı uyarı panelini tetikler
+                                    uyari_metni = "DONANIM EKSİKLİĞİ!" 
                                 else:
                                     skor = "Güvenli"
                                     risk = "Stabil"
                                 
-                                # 4. Kartlara son halini bas
                                 self.lbl_skor_deger.configure(text=skor)
                                 self.lbl_tasima_deger.configure(text=donanim_metni)
                                 self.lbl_detay_deger.configure(text=risk)
@@ -681,15 +740,16 @@ class ISGArayuz(ctk.CTk):
                             self.lbl_tasima_deger.configure(text=ui_verileri.get("tasima", "-"))
                             self.lbl_detay_deger.configure(text=ui_verileri.get("detay", "-"))
 
-                        # Uyarı Kutusu Renk Güncellemesi
-                        self.lbl_uyari_deger.configure(text=uyari_metni)
-                        
+                        # --- DEĞİŞEN KISIM: UYARI KUTUSU RENK GÜNCELLEMESİ ---
                         if uyari_metni == "GÜVENLİ":
-                            self.kart_uyari.configure(fg_color="#27AE60") 
+                            self.lbl_uyari_deger.configure(text=uyari_metni, text_color="#2ECC71") # Yazı Yeşil
                         elif uyari_metni == "İnsan Tespit Edilemedi":
-                            self.kart_uyari.configure(fg_color="#7F8C8D") 
+                            self.lbl_uyari_deger.configure(text=uyari_metni, text_color="#888888") # Yazı Gri
                         else:
-                            self.kart_uyari.configure(fg_color="#C0392B")
+                            self.lbl_uyari_deger.configure(text=uyari_metni, text_color="#E74C3C") # Yazı Kırmızı
+                            
+                        # Arka planı her zaman sabit koyu gride tutmayı garantiliyoruz.
+                        self.kart_uyari.configure(fg_color="#2B2B2B")
 
                     # Grafik ve İhlal Sayacı Güncelleme
                     guncel_deger = self.risk_verisi[-1]
@@ -704,11 +764,11 @@ class ISGArayuz(ctk.CTk):
                             hedef_deger = 150 if self.aktif_mod == "ofis" else 60
                             
                         guncel_deger += (hedef_deger - guncel_deger) * 0.5 
-                        self.cizgi.set_color('#e74c3c') 
+                        self.cizgi.set_color('#E74C3C') 
                         
                         sinir_deger = 130 if self.aktif_mod == "ofis" else 45
                         if self.aktif_mod == "forklift":
-                            sinir_deger = 7 # Forklift hız sınırı
+                            sinir_deger = 7 
                             
                         if guncel_deger > sinir_deger:
                             if not self.ses_motoru.mesgul:
@@ -724,14 +784,13 @@ class ISGArayuz(ctk.CTk):
                         if self.aktif_mod == "ofis":
                             hedef_deger = random.randint(90, 105) 
                         elif self.aktif_mod == "forklift":
-                            # İhlal yoksa anlık hızı grafikte göster
                             hiz_km = int(ui_verileri.get("skor", "0").split(" ")[0]) if ui_verileri else 0
                             hedef_deger = hiz_km
                         else:
                             hedef_deger = random.randint(5, 15)   
                             
                         guncel_deger += (hedef_deger - guncel_deger) * 0.2 
-                        self.cizgi.set_color('#3498db') 
+                        self.cizgi.set_color('#3498DB') 
 
                     self.risk_verisi.pop(0)
                     self.risk_verisi.append(guncel_deger)
