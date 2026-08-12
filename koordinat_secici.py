@@ -21,7 +21,7 @@ def fare_olayi(event, x, y, flags, param):
             pts_str = ", ".join([f"[{px}, {py}]" for px, py in noktalar])
             print(f"pts1 = np.float32([{pts_str}])\n")
 
-video_yolu = "test_video.mp4"
+video_yolu = "test_forklift2.mp4"
 cap = cv2.VideoCapture(video_yolu)
 
 # Pencereyi esnek yapıyoruz ki videonun altı da ekrana sığsın
@@ -37,7 +37,7 @@ print("3. Yanlış yerde durdurduysan tekrar BOŞLUK tuşuna basıp oynat.")
 print("4. Çıkmak için ESC tuşuna bas.\n")
 
 while True:
-    # Eğer duraklatılmadıysa videoyu akıt
+    # Eğer duraklatılmadıysa videoyu oynat
     if not duraklatildi:
         ret, frame = cap.read()
         if not ret:

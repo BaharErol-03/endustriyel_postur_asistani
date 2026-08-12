@@ -5,6 +5,8 @@ import csv
 import time
 import random
 import re
+import math
+import numpy as np
 from PIL import Image
 from orkestrasyon.ofis_modu_hatti import OfisModuHatti
 from orkestrasyon.fabrika_modu_hatti import FabrikaModuHatti
@@ -36,8 +38,23 @@ class ISGArayuz(ctk.CTk):
         self.toplam_ihlal_sayisi = 0
         self.aktif_uyari = None
 
+        self.forklift_takipci = None
+        self.matris = None
+        self.onceki_kx = None
+        self.onceki_ky = None
+        self.hiz_gecmisi = []
+        self.piksel_metre_orani = 0.0056
+        
         self.sol_menu_olustur()
         self.ana_ekran_olustur()
+
+        self.secim_baslangic = None
+        self.ilk_kare_orjinal = None
+        
+        # Kamera ekranında fare hareketlerini dinlemek için:
+        self.kamera_label.bind("<ButtonPress-1>", self.fare_basildi)
+        self.kamera_label.bind("<B1-Motion>", self.fare_suruklendi)
+        self.kamera_label.bind("<ButtonRelease-1>", self.fare_birakildi)
 
     def sol_menu_olustur(self):
         self.sol_frame = ctk.CTkFrame(self, width=250, corner_radius=0)
@@ -59,8 +76,8 @@ class ISGArayuz(ctk.CTk):
                                          command=lambda: self.fabrika_modunu_baslat("YUKSEKTE_CALISMA", "test_video3.mp4"))
         self.btn_santiye.grid(row=3, column=0, padx=20, pady=5)
 
-        self.btn_forklift = ctk.CTkButton(self.sol_frame, text="🚜 Forklift Hızı (Yakında)", height=30, width=180,
-                                          state="disabled", fg_color="gray")
+        self.btn_forklift = ctk.CTkButton(self.sol_frame, text="🚜 Forklift Hızı", height=30, width=180,
+                                          command=self.forklift_modunu_baslat)
         self.btn_forklift.grid(row=4, column=0, padx=20, pady=5)
 
         self.lbl_ofis_baslik = ctk.CTkLabel(self.sol_frame, text="🏢 Ofis Senaryoları", font=ctk.CTkFont(size=14, weight="bold"), text_color="#3498db")
@@ -212,6 +229,12 @@ class ISGArayuz(ctk.CTk):
         self.log_kutusu.configure(state="disabled")
 
     def ofis_modunu_baslat(self):
+        #OFİS MODU BAŞLIKLARI
+        self.lbl_skor_baslik.configure(text="Ergonomi Skoru")
+        self.lbl_tasima_baslik.configure(text="İhlal / Süre")
+        self.lbl_detay_baslik.configure(text="Kambur Açı / Mesafe")
+        self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
+
         if self.cap is None:
             self.log_yaz(">>> Ofis Modu Yapay Zeka Motoru Aktifleştirildi.")
             self.aktif_mod = "ofis"
@@ -225,7 +248,7 @@ class ISGArayuz(ctk.CTk):
             self.eksen.set_title("Kambur Açısı ve Mesafe İhlali", color='#ffffff', pad=10, fontdict={'weight':'bold'})
             self.canvas.draw()
             self.lbl_durum_deger.configure(text="AKTİF (OFİS)")
-            self.kart_durum.configure(fg_color="#27AE60") # Canlı yeşil renk
+            self.kart_durum.configure(fg_color="#27AE60")
             
             self.video_guncelle()
         else:
@@ -234,6 +257,20 @@ class ISGArayuz(ctk.CTk):
             self.log_yaz(">>> Mod Değiştirildi: Ofis Modu")
 
     def fabrika_modunu_baslat(self, senaryo="TASIMA", video_adi="test_video.mp4"):
+        
+        #FABRİKA SENARYOLARINA GÖRE BAŞLIKLARI AYARLA
+        if senaryo == "TASIMA":
+            self.lbl_skor_baslik.configure(text="REBA / RULA Skoru")
+            self.lbl_tasima_baslik.configure(text="Taşıma / Tespit")
+            self.lbl_detay_baslik.configure(text="Bel / Diz Açısı")
+            self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
+            
+        elif senaryo == "YUKSEKTE_CALISMA":
+            self.lbl_skor_baslik.configure(text="Güvenlik Skoru")
+            self.lbl_tasima_baslik.configure(text="Donanım / Kemer")
+            self.lbl_detay_baslik.configure(text="Risk / Pozisyon")
+            self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
+        
         self.fabrika_motoru.aktif_senaryo = senaryo
         
         if self.cap is None:
@@ -247,15 +284,15 @@ class ISGArayuz(ctk.CTk):
             self.baslangic_zamani = time.time()
             self.eksen.set_ylim(0, 90) 
             self.esik_cizgisi.set_ydata([45, 45]) 
-            self.eksen.set_title("Canli Postur Acisi (Derece)", color='#ffffff', pad=10, fontdict={'weight':'bold'})
+            self.eksen.set_title("Canlı Postür Açısı (Derece)", color='#ffffff', pad=10, fontdict={'weight':'bold'})
             self.canvas.draw()
-            self.lbl_durum_deger.configure(text=f"AKTIF ({senaryo})")
+            self.lbl_durum_deger.configure(text=f"AKTİF ({senaryo})")
             self.kart_durum.configure(fg_color="#27AE60") 
             
             self.video_guncelle()
         else:
             self.aktif_mod = "fabrika"
-            self.lbl_durum_deger.configure(text=f"AKTIF ({senaryo})")
+            self.lbl_durum_deger.configure(text=f"AKTİF ({senaryo})")
             self.log_yaz(f">>> Mod Degistirildi: Fabrika Modu - {senaryo}")
             
             self.cap.release()
@@ -263,6 +300,111 @@ class ISGArayuz(ctk.CTk):
             if not self.cap.isOpened():
                 self.cap = cv2.VideoCapture(video_adi)
 
+    def forklift_modunu_baslat(self):
+        self.log_yaz(">>> Forklift Hız Kontrol Modu Başlatılıyor...")
+        
+        self.cap = cv2.VideoCapture("test_forklift2.mp4")
+        if not self.cap.isOpened():
+            self.log_yaz("❌ Hata: Video bulunamadı!")
+            return
+
+        self.fps = self.cap.get(cv2.CAP_PROP_FPS)
+        if self.fps == 0 or math.isnan(self.fps):
+            self.fps = 30
+
+        ret, ilk_kare = self.cap.read()
+        if not ret:
+            self.log_yaz("❌ Hata: Video okunamadı!")
+            return
+
+        # Sadece ilk kareyi al ve ekrana bas, döngüyü BAŞLATMA (seçimi bekle)
+        self.ilk_kare_orjinal = ilk_kare.copy()
+        
+        kare_rgb = cv2.cvtColor(ilk_kare, cv2.COLOR_BGR2RGB)
+        img = Image.fromarray(kare_rgb)
+        guncel_kare = ctk.CTkImage(light_image=img, dark_image=img, size=(600, 400))
+        self.kamera_label.configure(image=guncel_kare, text="")
+        self.kamera_label.image = guncel_kare
+        
+        # Sistemi "Seçim Bekleniyor" moduna al
+        self.aktif_mod = "forklift_secim" 
+        self.log_yaz("LÜTFEN EKRANDAKİ FORKLİFTİ FARENİZLE KUTU İÇİNE ALIN.")
+
+        # Kuş bakışı matrisini oluştur
+        noktalar = ([[41, 239], [1005, 182], [7, 619], [997, 570]])
+        genislik = 500
+        yukseklik = 500
+        kaynak_noktalar = np.float32(noktalar)
+        hedef_noktalar = np.float32([
+            [0, 0], [genislik, 0], [0, yukseklik], [genislik, yukseklik]
+        ])
+        self.matris = cv2.getPerspectiveTransform(kaynak_noktalar, hedef_noktalar)
+
+        self.onceki_kx, self.onceki_ky = None, None
+        self.hiz_gecmisi = []
+        self.baslangic_zamani = time.time()
+        self.toplam_ihlal_sayisi = 0
+        self.aktif_uyari = None
+        
+        self.lbl_durum_deger.configure(text="SEÇİM BEKLENİYOR")
+        self.kart_durum.configure(fg_color="#F39C12") # Turuncu renk
+        self.lbl_ihlal_deger.configure(text="0")
+        
+        self.lbl_skor_baslik.configure(text="Anlık Hız")
+        self.lbl_skor_deger.configure(text="0 km/s")
+        self.lbl_tasima_baslik.configure(text="Durum")
+        self.lbl_tasima_deger.configure(text="Bekliyor")
+        self.lbl_detay_baslik.configure(text="Hız Sınırı")
+        self.lbl_detay_deger.configure(text="7 km/s")
+    def fare_basildi(self, event):
+        if getattr(self, 'aktif_mod', None) == "forklift_secim":
+            self.secim_baslangic = (event.x, event.y)
+
+    def fare_suruklendi(self, event):
+        if getattr(self, 'aktif_mod', None) == "forklift_secim" and self.secim_baslangic:
+            kopya_kare = self.ilk_kare_orjinal.copy()
+            orj_h, orj_w = kopya_kare.shape[:2]
+            
+            # Dashboard üzerindeki (600x400) farenin konumunu videonun gerçek boyutuna oranlıyoruz
+            bx = int(self.secim_baslangic[0] * (orj_w / 600))
+            by = int(self.secim_baslangic[1] * (orj_h / 400))
+            gx = int(event.x * (orj_w / 600))
+            gy = int(event.y * (orj_h / 400))
+            
+            cv2.rectangle(kopya_kare, (bx, by), (gx, gy), (0, 255, 0), 2)
+            
+            kare_rgb = cv2.cvtColor(kopya_kare, cv2.COLOR_BGR2RGB)
+            img = Image.fromarray(kare_rgb)
+            guncel_kare = ctk.CTkImage(light_image=img, dark_image=img, size=(600, 400))
+            self.kamera_label.configure(image=guncel_kare, text="")
+            self.kamera_label.image = guncel_kare
+
+    def fare_birakildi(self, event):
+        if getattr(self, 'aktif_mod', None) == "forklift_secim" and self.secim_baslangic:
+            orj_h, orj_w = self.ilk_kare_orjinal.shape[:2]
+            
+            bx = int(self.secim_baslangic[0] * (orj_w / 600))
+            by = int(self.secim_baslangic[1] * (orj_h / 400))
+            gx = int(event.x * (orj_w / 600))
+            gy = int(event.y * (orj_h / 400))
+            
+            x = min(bx, gx)
+            y = min(by, gy)
+            w = abs(gx - bx)
+            h = abs(gy - by)
+            
+            if w > 10 and h > 10:
+                self.forklift_takipci = cv2.TrackerCSRT_create()
+                self.forklift_takipci.init(self.ilk_kare_orjinal, (x, y, w, h))
+                
+                self.log_yaz(">>> Araç başarıyla seçildi, hız takibi başlıyor...")
+                self.aktif_mod = "forklift"
+                self.lbl_durum_deger.configure(text="AKTİF (FORKLİFT)")
+                self.kart_durum.configure(fg_color="#27AE60")
+                
+                self.secim_baslangic = None
+                self.video_guncelle() # Seçim bitince videoyu oynatmaya başla
+    
     def sistemi_durdur(self):
         self.log_yaz("Sistem durduruldu. Beklemede.")
         self.aktif_mod = None
@@ -271,7 +413,20 @@ class ISGArayuz(ctk.CTk):
             self.cap = None
         self.kamera_label.configure(image="", text="Kamera Akışı Bekleniyor...")
         
-        # Kartları ve Sayaçları Tamamen Sıfırla
+        # Kartları ve Başlıkları Tamamen Boş Hale Getir
+        self.lbl_skor_baslik.configure(text="Metrik Bekleniyor")
+        self.lbl_skor_deger.configure(text="- / -")
+        
+        self.lbl_tasima_baslik.configure(text="Durum Bekleniyor")
+        self.lbl_tasima_deger.configure(text="-")
+        
+        self.lbl_detay_baslik.configure(text="Analiz Bekleniyor")
+        self.lbl_detay_deger.configure(text="-")
+        
+        self.lbl_uyari_baslik.configure(text="Kritik Uyarı")
+        self.lbl_uyari_deger.configure(text="BEKLEMEDE")
+        self.kart_uyari.configure(fg_color="#7F8C8D") # Gri renk
+
         self.baslangic_zamani = None
         self.aktif_uyari = None
         self.toplam_ihlal_sayisi = 0  
@@ -285,8 +440,9 @@ class ISGArayuz(ctk.CTk):
             self.risk_verisi = [10] * self.veri_uzunlugu
             self.cizgi.set_ydata(self.risk_verisi)
             self.cizgi.set_color('#3498db')
+            self.eksen.set_title("Veri Bekleniyor", color='#ffffff', pad=10)
             self.canvas.draw()
-
+            
     def kirmizi_parlama_ekle(self, kare):
         yukseklik, genislik = kare.shape[:2]
         parlama_katmani = kare.copy()
@@ -316,17 +472,87 @@ class ISGArayuz(ctk.CTk):
                     elif self.aktif_mod == "fabrika":
                         kare, ihlal, ui_verileri = self.fabrika_motoru.kare_isle(kare)
                         
+                    # FORKLİFT MODU
+                    elif self.aktif_mod == "forklift":
+                        basarili, yeni_kutu = self.forklift_takipci.update(kare)
+                        hiz_km_saat = 0
+                        
+                        if basarili:
+                            x, y, w, h = [int(v) for v in yeni_kutu]
+                            alt_merkez = np.array([[[x + w/2.0, y + h]]], dtype=np.float32)
+                            donusmus_nokta = cv2.perspectiveTransform(alt_merkez, self.matris)
+                            kx, ky = int(donusmus_nokta[0][0][0]), int(donusmus_nokta[0][0][1])
+                            
+                            if self.onceki_kx is not None and self.onceki_ky is not None:
+                                piksel_mesafe = math.sqrt((kx - self.onceki_kx)**2 + (ky - self.onceki_ky)**2)
+                                metre_mesafe = piksel_mesafe * self.piksel_metre_orani
+                                hiz_m_s = metre_mesafe * self.fps
+                                anlik_hiz = hiz_m_s * 3.6
+                                
+                                self.hiz_gecmisi.append(anlik_hiz)
+                                if len(self.hiz_gecmisi) > 10:
+                                    self.hiz_gecmisi.pop(0)
+                                hiz_km_saat = sum(self.hiz_gecmisi) / len(self.hiz_gecmisi)
+                                
+                            self.onceki_kx, self.onceki_ky = kx, ky
+                            
+                            renk = (0, 255, 0)
+                            uyari_durumu = "GÜVENLİ"
+                            tasima_durumu = "Güvenli"
+                            
+                            if hiz_km_saat > 7:
+                                renk = (0, 0, 255)
+                                uyari_durumu = "HIZ AŞIMI"
+                                tasima_durumu = "Tehlikeli Hız"
+                                ihlal = f"Hız Aşımı! {int(hiz_km_saat)} km/s"
+                                
+                            cv2.rectangle(kare, (x, y), (x + w, y + h), renk, 2)
+                            
+                            ui_verileri = {
+                                "skor": f"{int(hiz_km_saat)} km/s",
+                                "tasima": tasima_durumu,
+                                "detay": "Sınır: 7 km/s",
+                                "uyari": uyari_durumu
+                            }
+
                     # Kartları Güncelle
                     if ui_verileri:
-                        self.lbl_skor_deger.configure(text=ui_verileri.get("skor", "-"))
-                        self.lbl_tasima_deger.configure(text=ui_verileri.get("tasima", "-"))
-                        
-                        if self.aktif_mod == "ofis":
-                            self.lbl_detay_deger.configure(text=f"Açı: {ui_verileri.get('aci', '-')}° | Mesafe: {ui_verileri.get('mesafe', '-')}px")
-                        else:
-                            self.lbl_detay_deger.configure(text=ui_verileri.get("detay", "-"))
-                            
                         uyari_metni = ui_verileri.get("uyari", "GÜVENLİ")
+                        
+                        # Modlara Göre Veri Dağıtımı
+                        if self.aktif_mod == "ofis":
+                            self.lbl_skor_deger.configure(text=ui_verileri.get("skor", "-"))
+                            self.lbl_tasima_deger.configure(text=ui_verileri.get("tasima", "-"))
+                            self.lbl_detay_deger.configure(text=f"Açı: {ui_verileri.get('aci', '-')}° | Mesafe: {ui_verileri.get('mesafe', '-')}px")
+                            
+                        elif self.aktif_mod == "fabrika":
+                            if self.fabrika_motoru.aktif_senaryo == "TASIMA":
+                                self.lbl_skor_deger.configure(text=ui_verileri.get("skor", "-"))
+                                self.lbl_tasima_deger.configure(text=ui_verileri.get("tasima", "-"))
+                                self.lbl_detay_deger.configure(text=ui_verileri.get("detay", "-"))
+                                
+                            elif self.fabrika_motoru.aktif_senaryo == "YUKSEKTE_CALISMA":
+                                # Yüksekte çalışma senaryosunda REBA yerine Kemer ve Güvenlik odaklı metrikler ezilir
+                                kemer_sorunu = "Kemer" in uyari_metni
+                                
+                                # Motor gereksiz yere bel/diz uyarısı veriyorsa filtrele
+                                if not kemer_sorunu and ("Bel" in uyari_metni or "Diz" in uyari_metni):
+                                    uyari_metni = "GÜVENLİ"
+                                
+                                skor = "Kritik" if kemer_sorunu else "Güvenli"
+                                kemer = "TAKILI DEĞİL!" if kemer_sorunu else "Takılı"
+                                risk = "Yüksek Risk" if kemer_sorunu else "Stabil"
+                                
+                                self.lbl_skor_deger.configure(text=skor)
+                                self.lbl_tasima_deger.configure(text=kemer)
+                                self.lbl_detay_deger.configure(text=risk)
+                                
+                        elif self.aktif_mod == "forklift":
+                            self.lbl_skor_deger.configure(text=ui_verileri.get("skor", "-"))
+                            self.lbl_tasima_deger.configure(text=ui_verileri.get("tasima", "-"))
+                            self.lbl_detay_deger.configure(text=ui_verileri.get("detay", "-"))
+
+                        # Uyarı Kutusu Renk Güncellemesi
                         self.lbl_uyari_deger.configure(text=uyari_metni)
                         
                         if uyari_metni == "GÜVENLİ":
@@ -334,7 +560,7 @@ class ISGArayuz(ctk.CTk):
                         elif uyari_metni == "İnsan Tespit Edilemedi":
                             self.kart_uyari.configure(fg_color="#7F8C8D") 
                         else:
-                            self.kart_uyari.configure(fg_color="#C0392B") 
+                            self.kart_uyari.configure(fg_color="#C0392B")
 
                     # Grafik ve İhlal Sayacı Güncelleme
                     guncel_deger = self.risk_verisi[-1]
@@ -352,6 +578,9 @@ class ISGArayuz(ctk.CTk):
                         self.cizgi.set_color('#e74c3c') 
                         
                         sinir_deger = 130 if self.aktif_mod == "ofis" else 45
+                        if self.aktif_mod == "forklift":
+                            sinir_deger = 7 # Forklift hız sınırı
+                            
                         if guncel_deger > sinir_deger:
                             if not self.ses_motoru.mesgul:
                                 temiz_metin = ihlal.split('!')[0] 
@@ -365,6 +594,10 @@ class ISGArayuz(ctk.CTk):
                         self.aktif_uyari = None
                         if self.aktif_mod == "ofis":
                             hedef_deger = random.randint(90, 105) 
+                        elif self.aktif_mod == "forklift":
+                            # İhlal yoksa anlık hızı grafikte göster
+                            hiz_km = int(ui_verileri.get("skor", "0").split(" ")[0]) if ui_verileri else 0
+                            hedef_deger = hiz_km
                         else:
                             hedef_deger = random.randint(5, 15)   
                             
